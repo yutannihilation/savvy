@@ -19,6 +19,7 @@
 ### Bug fixes
 
 - `OwnedListSexp::set_name_and_value()` now protects the input value from getting GC-ed (#462).
+- The methods of `Sexp` to get or set attributes (`get_attrib()`, `set_attrib()`, `set_class()`, `set_names()`, and `set_dim()`) and `EnvironmentSexp::set()` now protect their inputs from getting GC-ed. Previously, using these on an unprotected object, such as the result of `into_altrep()`, could cause a segfault or a corrupted result.
 
 ## [v0.10.2] (2026-04-23)
 

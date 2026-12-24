@@ -12,7 +12,7 @@ use savvy_ffi::{R_GlobalEnv, R_NilValue, Rboolean_FALSE, Rboolean_TRUE, SEXP};
 // unwind_protect_wrapper.c, which passes this value through R_UnwindProtect()).
 const THE_SENTINEL_VALUE: SEXP = std::ptr::null_mut() as SEXP;
 
-use crate::{savvy_err, Sexp};
+use crate::{protect::PreserveGuard, savvy_err, Sexp};
 
 use super::utils::str_to_symsxp;
 
@@ -83,6 +83,9 @@ impl EnvironmentSexp {
     /// Bind the SEXP to the specified environment as the specified name.
     pub fn set<T: AsRef<str>>(&self, name: T, value: Sexp) -> crate::error::Result<()> {
         let name_cstr = CString::new(name.as_ref())?;
+
+        // unwind_protect() and Rf_install() might cause GC.
+        let _value_guard = PreserveGuard::new(value.0);
 
         unsafe {
             crate::unwind_protect(|| {

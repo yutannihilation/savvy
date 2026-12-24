@@ -4,8 +4,8 @@ use savvy::altrep::{
     register_altstring_class, AltInteger, AltList, AltLogical, AltRaw, AltReal, AltString,
 };
 use savvy::{
-    r_println, savvy, savvy_err, savvy_init, IntegerSexp, ListSexp, LogicalSexp, NotAvailableValue,
-    NullSexp, RawSexp, RealSexp, StringSexp,
+    r_println, savvy, savvy_err, savvy_init, EnvironmentSexp, IntegerSexp, ListSexp, LogicalSexp,
+    NotAvailableValue, NullSexp, OwnedIntegerSexp, RawSexp, RealSexp, StringSexp,
 };
 
 // integer
@@ -471,6 +471,63 @@ fn tweak_altlist(mut x: ListSexp) -> savvy::Result<()> {
     };
 
     Err(savvy_err!("Not a known ALTREP"))
+}
+
+// The return value of `into_altrep()` is not protected, so the setters have to
+// protect it by themselves. These functions are called under `gctorture()`.
+
+#[savvy]
+fn altint_with_class() -> savvy::Result<savvy::Sexp> {
+    let mut out = MyAltInt::new(vec![1, 2, 3]).into_altrep()?;
+    out.set_class(["foo", "bar"])?;
+    Ok(out)
+}
+
+#[savvy]
+fn altint_with_dim() -> savvy::Result<savvy::Sexp> {
+    let mut out = MyAltInt::new(vec![1, 2, 3, 4, 5, 6]).into_altrep()?;
+    out.set_dim([2, 3])?;
+    Ok(out)
+}
+
+#[savvy]
+fn altint_with_attrib(attr: &str, value: savvy::Sexp) -> savvy::Result<savvy::Sexp> {
+    let mut out = MyAltInt::new(vec![1, 2, 3]).into_altrep()?;
+    out.set_attrib(attr, value)?;
+    Ok(out)
+}
+
+// Unlike altint_with_attrib(), it's the value that is not protected.
+#[savvy]
+fn set_altint_as_attrib(attr: &str) -> savvy::Result<savvy::Sexp> {
+    let mut out = OwnedIntegerSexp::new(1)?;
+    out.set_attrib(attr, MyAltInt::new(vec![1, 2, 3]).into_altrep()?)?;
+    out.into()
+}
+
+#[savvy]
+fn altint_get_attrib(attr: &str) -> savvy::Result<savvy::Sexp> {
+    let out = MyAltInt::new(vec![1, 2, 3]).into_altrep()?;
+    // The attribute doesn't exist. This is to check if `out` is still alive.
+    let _ = out.get_attrib(attr)?;
+    Ok(out)
+}
+
+#[savvy]
+fn set_altint_to_env(name: &str, env: EnvironmentSexp) -> savvy::Result<()> {
+    env.set(name, MyAltInt::new(vec![1, 2, 3]).into_altrep()?)
+}
+
+// Setting names of a wrong length raises an R error. The error needs to be
+// still valid after another allocation.
+#[savvy]
+fn altint_with_invalid_names() -> savvy::Result<savvy::Sexp> {
+    let mut out = MyAltInt::new(vec![1]).into_altrep()?;
+    if let Err(e) = out.set_names(["one", "two"]) {
+        let _ = OwnedIntegerSexp::new(1)?;
+        return Err(e);
+    }
+    Ok(out)
 }
 
 // initialization

@@ -7,6 +7,7 @@ use savvy_ffi::{
 };
 
 use crate::{
+    protect::{local_protect, PreserveGuard},
     EnvironmentSexp, ExternalPointerSexp, FunctionSexp, IntegerSexp, ListSexp, LogicalSexp,
     NullSexp, ObjSexp, OwnedIntegerSexp, OwnedLogicalSexp, OwnedRawSexp, OwnedRealSexp,
     OwnedStringSexp, RawSexp, RealSexp, StringSexp,
@@ -37,6 +38,12 @@ pub mod utils;
 pub mod complex;
 
 /// An `SEXP`.
+///
+/// Note that this doesn't protect the underlying `SEXP` from GC. If it's not
+/// yet protected by anything (e.g. the result of `into_altrep()` or
+/// `into_external_pointer()`), it needs to be returned to R, or stored in
+/// another protected object, before creating another R object. The methods of
+/// this struct are safe to call on such an unprotected object.
 pub struct Sexp(pub SEXP);
 
 impl Sexp {
@@ -366,6 +373,10 @@ impl Sexp {
     /// Returns the specified attribute.
     pub fn get_attrib(&self, attr: &str) -> crate::error::Result<Option<Sexp>> {
         let attr_cstr = CString::new(attr)?;
+
+        // unwind_protect() and Rf_install() might cause GC.
+        let _self_guard = PreserveGuard::new(self.0);
+
         let attr_sexp = unsafe {
             crate::unwind_protect(|| {
                 savvy_ffi::Rf_getAttrib(self.0, savvy_ffi::Rf_install(attr_cstr.as_ptr()))
@@ -409,6 +420,10 @@ impl Sexp {
     /// Set the input value to the specified attribute.
     pub fn set_attrib(&mut self, attr: &str, value: Sexp) -> crate::error::Result<()> {
         let attr_cstr = CString::new(attr)?;
+
+        // unwind_protect() and Rf_install() might cause GC.
+        let _guards = PreserveGuard::new_pair(self.0, value.0);
+
         unsafe {
             crate::unwind_protect(|| {
                 savvy_ffi::Rf_setAttrib(self.0, savvy_ffi::Rf_install(attr_cstr.as_ptr()), value.0)
@@ -427,6 +442,9 @@ impl Sexp {
         T: AsRef<[U]>,
         U: AsRef<str>,
     {
+        // Creating an OwnedStringSexp might cause GC.
+        let _self_guard = PreserveGuard::new(self.0);
+
         let values_sexp: OwnedStringSexp = values.as_ref().try_into()?;
         unsafe {
             crate::unwind_protect(|| savvy_ffi::Rf_setAttrib(self.0, attr, values_sexp.inner()))?
@@ -482,6 +500,13 @@ where
     U: TryInto<i32> + Copy,
 {
     let dim = dim.as_ref();
+
+    // Creating an OwnedIntegerSexp might cause GC. This is not a PreserveGuard
+    // because Rf_setAttrib() below is not wrapped with unwind_protect(); when it
+    // raises an error (e.g. dims don't match the length), this function doesn't
+    // return, so a PreserveGuard would never be released.
+    let _value_guard = local_protect(value);
+
     let mut dim_sexp = unsafe { OwnedIntegerSexp::new_without_init(dim.len())? };
     dim.iter()
         .enumerate()

@@ -54,6 +54,12 @@ impl Drop for LocalProtection {
 /// could be `Rf_unprotect(n)` once. But, I found manual `Rf_unprotect()` is
 /// almost impossible for human considering there are many early return by `?`,
 /// so this should be better than failure.
+///
+/// Note: do not hold this guard across `unwind_protect()` that can fail. On
+/// failure, `unwind_protect()` leaves the unwind token on the top of the
+/// protection stack to keep it alive until `R_ContinueUnwind()`, so dropping the
+/// guard unprotects the token instead of `obj`. Use `PreserveGuard` for such a
+/// case.
 pub(crate) fn local_protect(obj: SEXP) -> LocalProtection {
     unsafe { Rf_protect(obj) };
     LocalProtection {}
@@ -97,6 +103,31 @@ pub fn insert_to_preserved_list(obj: SEXP) -> SEXP {
         }
 
         token
+    }
+}
+
+/// Provide a protection by the preserved list that lasts within the scope. This
+/// is slower than `local_protect()` because it allocates a cons cell, but can be
+/// safely held across `unwind_protect()` because it doesn't depend on the order
+/// of the protection stack.
+pub(crate) struct PreserveGuard(SEXP);
+
+impl PreserveGuard {
+    pub(crate) fn new(obj: SEXP) -> Self {
+        Self(insert_to_preserved_list(obj))
+    }
+
+    /// Protect two objects. This is needed because creating a guard for one
+    /// object can cause GC of the other one.
+    pub(crate) fn new_pair(x: SEXP, y: SEXP) -> (Self, Self) {
+        let _y_guard = local_protect(y);
+        (Self::new(x), Self::new(y))
+    }
+}
+
+impl Drop for PreserveGuard {
+    fn drop(&mut self) {
+        release_from_preserved_list(self.0);
     }
 }
 

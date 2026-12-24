@@ -230,3 +230,47 @@ test_that("get_altrep_body_ref_unchecked() works", {
     fixed = TRUE
   )
 })
+
+test_that("the results of into_altrep() are protected from GC", {
+  with_gctorture <- function(expr) {
+    gctorture(TRUE)
+    on.exit(gctorture(FALSE))
+    expr
+  }
+
+  # Interning a new symbol can cause GC, so use a name that is not yet used.
+  new_name <- function() basename(tempfile("savvy_"))
+
+  x <- with_gctorture(altlist())
+  expect_equal(x, list(one = c(1L, 2L, 3L), two = c("a", "b", "c")))
+
+  x <- with_gctorture(altint_with_class())
+  expect_s3_class(x, c("foo", "bar"), exact = TRUE)
+  expect_equal(as.integer(unclass(x)), c(1L, 2L, 3L))
+
+  x <- with_gctorture(altint_with_dim())
+  expect_equal(x, matrix(1:6, nrow = 2L))
+
+  name <- new_name()
+  x <- with_gctorture(altint_with_attrib(name, list(a = 1)))
+  expect_equal(attr(x, name), list(a = 1))
+  expect_equal(as.integer(x), c(1L, 2L, 3L))
+
+  name <- new_name()
+  x <- with_gctorture(set_altint_as_attrib(name))
+  expect_equal(attr(x, name), c(1L, 2L, 3L))
+
+  name <- new_name()
+  x <- with_gctorture(altint_get_attrib(name))
+  expect_equal(x, c(1L, 2L, 3L))
+
+  name <- new_name()
+  e <- new.env()
+  with_gctorture(set_altint_to_env(name, e))
+  expect_equal(e[[name]], c(1L, 2L, 3L))
+
+  expect_error(
+    with_gctorture(altint_with_invalid_names()),
+    "must be the same length"
+  )
+})

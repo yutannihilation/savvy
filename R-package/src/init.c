@@ -64,6 +64,11 @@ SEXP savvy_altint_empty__impl(void) {
     return handle_result(res);
 }
 
+SEXP savvy_altint_get_attrib__impl(SEXP c_arg__attr) {
+    SEXP res = savvy_altint_get_attrib__ffi(c_arg__attr);
+    return handle_result(res);
+}
+
 SEXP savvy_altint_na_only__impl(void) {
     SEXP res = savvy_altint_na_only__ffi();
     return handle_result(res);
@@ -71,6 +76,26 @@ SEXP savvy_altint_na_only__impl(void) {
 
 SEXP savvy_altint_toobig__impl(void) {
     SEXP res = savvy_altint_toobig__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_altint_with_attrib__impl(SEXP c_arg__attr, SEXP c_arg__value) {
+    SEXP res = savvy_altint_with_attrib__ffi(c_arg__attr, c_arg__value);
+    return handle_result(res);
+}
+
+SEXP savvy_altint_with_class__impl(void) {
+    SEXP res = savvy_altint_with_class__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_altint_with_dim__impl(void) {
+    SEXP res = savvy_altint_with_dim__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_altint_with_invalid_names__impl(void) {
+    SEXP res = savvy_altint_with_invalid_names__ffi();
     return handle_result(res);
 }
 
@@ -554,6 +579,16 @@ SEXP savvy_scalar_output_string2__impl(void) {
     return handle_result(res);
 }
 
+SEXP savvy_set_altint_as_attrib__impl(SEXP c_arg__attr) {
+    SEXP res = savvy_set_altint_as_attrib__ffi(c_arg__attr);
+    return handle_result(res);
+}
+
+SEXP savvy_set_altint_to_env__impl(SEXP c_arg__name, SEXP c_arg__env) {
+    SEXP res = savvy_set_altint_to_env__ffi(c_arg__name, c_arg__env);
+    return handle_result(res);
+}
+
 SEXP savvy_set_attr_int__impl(SEXP c_arg__attr, SEXP c_arg__value) {
     SEXP res = savvy_set_attr_int__ffi(c_arg__attr, c_arg__value);
     return handle_result(res);
@@ -812,8 +847,13 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_altint__impl", (DL_FUNC) &savvy_altint__impl, 0},
     {"savvy_altint2__impl", (DL_FUNC) &savvy_altint2__impl, 0},
     {"savvy_altint_empty__impl", (DL_FUNC) &savvy_altint_empty__impl, 0},
+    {"savvy_altint_get_attrib__impl", (DL_FUNC) &savvy_altint_get_attrib__impl, 1},
     {"savvy_altint_na_only__impl", (DL_FUNC) &savvy_altint_na_only__impl, 0},
     {"savvy_altint_toobig__impl", (DL_FUNC) &savvy_altint_toobig__impl, 0},
+    {"savvy_altint_with_attrib__impl", (DL_FUNC) &savvy_altint_with_attrib__impl, 2},
+    {"savvy_altint_with_class__impl", (DL_FUNC) &savvy_altint_with_class__impl, 0},
+    {"savvy_altint_with_dim__impl", (DL_FUNC) &savvy_altint_with_dim__impl, 0},
+    {"savvy_altint_with_invalid_names__impl", (DL_FUNC) &savvy_altint_with_invalid_names__impl, 0},
     {"savvy_altlist__impl", (DL_FUNC) &savvy_altlist__impl, 0},
     {"savvy_altlogical__impl", (DL_FUNC) &savvy_altlogical__impl, 0},
     {"savvy_altraw__impl", (DL_FUNC) &savvy_altraw__impl, 0},
@@ -907,6 +947,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_scalar_output_real2__impl", (DL_FUNC) &savvy_scalar_output_real2__impl, 0},
     {"savvy_scalar_output_string__impl", (DL_FUNC) &savvy_scalar_output_string__impl, 0},
     {"savvy_scalar_output_string2__impl", (DL_FUNC) &savvy_scalar_output_string2__impl, 0},
+    {"savvy_set_altint_as_attrib__impl", (DL_FUNC) &savvy_set_altint_as_attrib__impl, 1},
+    {"savvy_set_altint_to_env__impl", (DL_FUNC) &savvy_set_altint_to_env__impl, 2},
     {"savvy_set_attr_int__impl", (DL_FUNC) &savvy_set_attr_int__impl, 2},
     {"savvy_set_class_int__impl", (DL_FUNC) &savvy_set_class_int__impl, 0},
     {"savvy_set_dim_int__impl", (DL_FUNC) &savvy_set_dim_int__impl, 0},

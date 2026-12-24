@@ -68,6 +68,11 @@ NULL
 }
 
 
+`altint_get_attrib` <- function(`attr`) {
+  .Call(savvy_altint_get_attrib__impl, `attr`)
+}
+
+
 `altint_na_only` <- function() {
   .Call(savvy_altint_na_only__impl)
 }
@@ -75,6 +80,26 @@ NULL
 
 `altint_toobig` <- function() {
   .Call(savvy_altint_toobig__impl)
+}
+
+
+`altint_with_attrib` <- function(`attr`, `value`) {
+  .Call(savvy_altint_with_attrib__impl, `attr`, `value`)
+}
+
+
+`altint_with_class` <- function() {
+  .Call(savvy_altint_with_class__impl)
+}
+
+
+`altint_with_dim` <- function() {
+  .Call(savvy_altint_with_dim__impl)
+}
+
+
+`altint_with_invalid_names` <- function() {
+  .Call(savvy_altint_with_invalid_names__impl)
 }
 
 
@@ -564,6 +589,16 @@ NULL
 
 `scalar_output_string2` <- function() {
   .Call(savvy_scalar_output_string2__impl)
+}
+
+
+`set_altint_as_attrib` <- function(`attr`) {
+  .Call(savvy_set_altint_as_attrib__impl, `attr`)
+}
+
+
+`set_altint_to_env` <- function(`name`, `env`) {
+  invisible(.Call(savvy_set_altint_to_env__impl, `name`, `env`))
 }
 
 
