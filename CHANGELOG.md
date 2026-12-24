@@ -19,6 +19,9 @@
 ### Bug fixes
 
 - `OwnedListSexp::set_name_and_value()` now protects the input value from getting GC-ed (#462).
+- `savvy-cli init` now adds `-lsynchronization` to `PKG_LIBS` in `src/Makevars.win.in`. Without this, linking fails on Windows with Rust >= 1.100 (`undefined reference to 'WaitOnAddress'`). Note that this change is not automatically reflected by `savvy-cli update`, so please update this file manually: [`Makevars.win.in`] (#479).
+
+[`Makevars.win.in`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/Makevars.win.in
 
 ## [v0.10.2] (2026-04-23)
 
