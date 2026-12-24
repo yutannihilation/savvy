@@ -7,7 +7,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 readme = "README.md"
-exclude = ["/book", "/R-package", "README.qmd"]
+exclude = ["/book", "/R-package", "README.qmd", "/AGENTS.md", "/CLAUDE.md"]
 
 rust-version.workspace = true
 
