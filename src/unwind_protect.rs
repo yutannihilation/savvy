@@ -19,26 +19,24 @@ extern "C" {
 /// raised, which would break the order of `PROTECT()` and `UNPROTECT()`.
 #[derive(Debug)]
 pub struct UnwindToken {
-    /// The continuation token with the lowest bit set.
-    tagged: SEXP,
+    /// The continuation token.
+    inner: SEXP,
     /// The cell in the preserved list.
     preserved: SEXP,
 }
 
 impl UnwindToken {
-    /// `tagged` must be a tagged pointer returned by `unwind_protect_impl()`.
-    fn new(tagged: SEXP) -> Self {
-        let token = (tagged as usize & !1) as SEXP;
+    fn new(inner: SEXP) -> Self {
         Self {
-            tagged,
-            preserved: protect::insert_to_preserved_list(token),
+            inner,
+            preserved: protect::insert_to_preserved_list(inner),
         }
     }
 
-    /// Give up the protection and return the tagged pointer. The result needs to
-    /// be passed to `R_ContinueUnwind()` before any other allocation.
-    pub(crate) fn into_tagged(self) -> SEXP {
-        self.tagged
+    /// Give up the protection and return the raw token. The result needs to be
+    /// passed to `R_ContinueUnwind()` before any other allocation.
+    pub(crate) fn into_inner(self) -> SEXP {
+        self.inner
     }
 }
 
@@ -75,8 +73,10 @@ where
         let actual_fn_ptr = std::mem::transmute::<*const F, *mut c_void>(&f as *const F);
         let res: SEXP = unwind_protect_impl(do_call_ptr, actual_fn_ptr);
 
+        // If the lowest bit is set, it's the token, not the result.
         if (res as usize & 1) == 1 {
-            return Err(crate::error::Error::Aborted(UnwindToken::new(res)));
+            let token = (res as usize & !1) as SEXP;
+            return Err(crate::error::Error::Aborted(UnwindToken::new(token)));
         }
 
         Ok(res)

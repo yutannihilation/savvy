@@ -34,12 +34,8 @@ test_that("an R error can be ignored in Rust", {
   # reaches Rust. Both are the same non-local jump for unwind_protect().
   f <- function() invokeRestart("jump")
 
-  # The warning about the stack imbalance is directly printed to stderr. It's not
-  # a warning condition, so expect_no_warning() cannot catch it.
-  msg <- capture.output(
-    n <- withRestarts(count_call_errors(f, 10L), jump = function() NULL),
-    type = "message"
-  )
-  expect_equal(n, 10L)
-  expect_equal(msg, character(0))
+  # This is more than the size of the protection stack (50000 by default), so
+  # this fails if an ignored error leaves something on it.
+  n <- withRestarts(count_call_errors(f, 60000L), jump = function() NULL)
+  expect_equal(n, 60000L)
 })

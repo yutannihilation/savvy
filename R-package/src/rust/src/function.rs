@@ -30,9 +30,11 @@ pub fn call_and_alloc_on_error(fun: FunctionSexp) -> savvy::Result<savvy::Sexp> 
     match fun.call(FunctionArgs::new()) {
         Ok(res) => res.into(),
         Err(e) => {
-            for i in 1..50 {
-                let _ = OwnedIntegerSexp::new(i)?;
-            }
+            // The size is the same as the content of the unwind token. Keep all of
+            // them so that they overwrite the token if it's already GC-ed.
+            let _objs = (0..50)
+                .map(|_| OwnedIntegerSexp::new(4))
+                .collect::<savvy::Result<Vec<_>>>()?;
             Err(e)
         }
     }

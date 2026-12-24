@@ -129,25 +129,25 @@ fn alloc_vector(arg1: SEXPTYPE, arg2: usize) -> crate::error::Result<SEXP> {
 //
 // cf. https://en.wikipedia.org/wiki/Tagged_pointer
 pub fn handle_error(e: crate::error::Error) -> SEXP {
-    match e {
-        // The token is already tagged, so pass it as it is. While this ends the
-        // protection of the token, nothing is allocated before the C function
-        // passes it to R_ContinueUnwind().
-        error::Error::Aborted(token) => token.into_tagged(),
+    let sexp = match e {
+        // The C function passes this to R_ContinueUnwind() without allocating.
+        error::Error::Aborted(token) => token.into_inner(),
 
-        // In other cases, return the error string with the tag
-        e => unsafe {
+        // In other cases, return the error string
+        e => {
             let msg = e.to_string();
-            let r_error = Rf_mkCharLenCE(
-                msg.as_ptr() as *const c_char,
-                msg.len() as i32,
-                cetype_t_CE_UTF8,
-            );
+            unsafe {
+                Rf_mkCharLenCE(
+                    msg.as_ptr() as *const c_char,
+                    msg.len() as i32,
+                    cetype_t_CE_UTF8,
+                )
+            }
+        }
+    };
 
-            // set the error flag
-            (r_error as usize | 1) as SEXP
-        },
-    }
+    // set the error flag
+    (sexp as usize | 1) as SEXP
 }
 
 #[macro_export]
