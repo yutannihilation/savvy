@@ -498,24 +498,6 @@ Encoding: UTF-8
     Ok(())
 }
 
-// The original wrapper expects the package is installed so that the symbols
-// exist. But, when loaded externally, the symbol needs to be a character and
-// `PACKAGE = ` specification.
-fn tweak_wrapper_r(path: &Path) {
-    let orig_content = savvy_bindgen::read_file(path);
-    let mut content = orig_content.replace(".Call", ".Call_savvy_test");
-    content.push_str(
-        r#"
-.Call_savvy_test <- function(symbol, ...) {
-  symbol_string <- deparse(substitute(symbol))
-  .Call(symbol_string, ..., PACKAGE = "SavvyRPkgForExtractedTests")
-}
-"#,
-    );
-
-    write_file(path, &content);
-}
-
 async fn run_test(
     tests: String,
     manifest: &mut Manifest,
@@ -553,8 +535,6 @@ async fn run_test(
     update(tmp_r_pkg_dir, &Some(rust_dir));
 
     let wrapper_r = tmp_r_pkg_dir.join(PATH_R_IMPL);
-    tweak_wrapper_r(&wrapper_r);
-
     let wrapper_r_str = canonicalize(&wrapper_r)?;
     let tmp_r_pkg_dir_str = canonicalize(tmp_r_pkg_dir)?;
 
@@ -573,10 +553,16 @@ pkgbuild::compile_dll("{tmp_r_pkg_dir_str}")
 
 # Load the DLL
 dll_file <- file.path("{tmp_r_pkg_dir_str}", "src", sprintf("%s%s", "{r_pkg_name}", .Platform$dynlib.ext))
-dyn.load(dll_file)
+dll <- dyn.load(dll_file)
+
+# The wrapper R functions refer to the native routines by symbol objects, which
+# useDynLib(pkg, .registration = TRUE) defines when the package is installed.
+# As the DLL is loaded directly here, define the same objects by hand. Note that
+# looking up a routine by name doesn't work because of R_forceSymbols().
+symbols <- list2env(getDLLRegisteredRoutines(dll)$.Call)
 
 # Load the wrapper R functions into an environment
-e <- new.env()
+e <- new.env(parent = symbols)
 source("{wrapper_r_str}", local = e)
 
 # Run test functions
