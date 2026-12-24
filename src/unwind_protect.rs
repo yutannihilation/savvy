@@ -1,6 +1,6 @@
 use std::os::raw::c_void;
 
-use savvy_ffi::SEXP;
+use savvy_ffi::{Rf_protect, SEXP};
 
 use crate::protect;
 
@@ -33,10 +33,14 @@ impl UnwindToken {
         }
     }
 
-    /// Give up the protection and return the raw token. The result needs to be
-    /// passed to `R_ContinueUnwind()` before any other allocation.
-    pub(crate) fn into_inner(self) -> SEXP {
-        self.inner
+    /// Move the protection to the protection stack and return the raw token.
+    ///
+    /// The token has to be protected until the jump, because
+    /// `R_ContinueUnwind()` can run arbitrary cleanup code before it. The caller
+    /// doesn't need to `UNPROTECT()` it; the jump restores the protection stack.
+    pub(crate) fn into_protected(self) -> SEXP {
+        // This is still in the preserved list until `self` is dropped.
+        unsafe { Rf_protect(self.inner) }
     }
 }
 
@@ -46,6 +50,16 @@ impl Drop for UnwindToken {
     }
 }
 
+/// Execute a function that might raise an R error, and catch the error as
+/// [`Error::Aborted`](crate::error::Error::Aborted).
+///
+/// # Limitation
+///
+/// On an error, this allocates a small R object to protect the error. If this
+/// allocation also fails, i.e., R has used up the memory for cons cells and
+/// still cannot free it after the error, R raises an error directly from here.
+/// In that case, the destructors of the caller don't run.
+///
 /// # Safety
 ///
 /// This function wraps around `R_UnwindProtect()` API, which is very unsafe in

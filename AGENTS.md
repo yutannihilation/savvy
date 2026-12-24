@@ -62,7 +62,7 @@ For `fn foo`, three layers sit between R and the user's Rust:
 
 Errors cross the Rust/C boundary as a tagged pointer: `savvy::handle_error()` sets the lowest bit of the returned `SEXP`. The C `handle_result()` checks the bit; a `CHARSXP` payload is an error message raised with `Rf_errorcall()`, anything else is an unwind token passed to `R_ContinueUnwind()`. Raising the R error from C, after Rust has returned, is what lets Rust destructors run.
 
-Calls into R's API that can `longjmp` must go through `savvy::unwind_protect()`, which calls the C shim `src/unwind_protect_wrapper.c` (`R_UnwindProtect`) and turns a jump into `Error::Aborted(token)`. The token is an `UnwindToken`, which keeps itself alive via the preserved list until it is dropped or handed to C by `handle_error()`, so `unwind_protect()` always leaves the protection stack balanced. The shim is compiled by `build.rs` against `R_INCLUDE_DIR`.
+Calls into R's API that can `longjmp` must go through `savvy::unwind_protect()`, which calls the C shim `src/unwind_protect_wrapper.c` (`R_UnwindProtect`) and turns a jump into `Error::Aborted(token)`. The token is an `UnwindToken`, which keeps itself alive via the preserved list until it is dropped, so `unwind_protect()` always leaves the protection stack balanced. `handle_error()` moves it to the protection stack before handing it to C, because `R_ContinueUnwind()` can run cleanup code before the jump, which then restores the stack. The shim is compiled by `build.rs` against `R_INCLUDE_DIR`.
 
 ### SEXP wrappers and protection
 
