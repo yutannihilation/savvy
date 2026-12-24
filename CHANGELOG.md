@@ -8,6 +8,10 @@
 - Savvy supports older R (>= 4.2) and Rust (>= 1.81), reverting the Rust edition to 2021 (#461).
   - Note that, while most of the features work with R >= 4.2, the `altrep` feature requires R >= 4.3.
 
+### Breaking changes
+
+- The payload of `savvy::Error::Aborted` is now `savvy::unwind_protect::UnwindToken` instead of a raw `SEXP`. This only affects the code that directly uses the `SEXP` or constructs `Error::Aborted` by itself; use `savvy::handle_error()` to get the `SEXP` to return to C.
+
 ### Minor improvements
 
 - Update the syn crate to v3 (#455).
@@ -19,6 +23,7 @@
 ### Bug fixes
 
 - `OwnedListSexp::set_name_and_value()` now protects the input value from getting GC-ed (#462).
+- An R error caught by `unwind_protect()` is now protected from getting GC-ed until it's returned to R or dropped. Previously, if another R object was allocated after `FunctionSexp::call()` failed, the original error could be lost (`bad target context--should NEVER happen if R was called correctly`). This also fixes the `stack imbalance` warnings that were shown when an R error was ignored on Rust's side.
 - `savvy-cli init` now adds `-lsynchronization` to `PKG_LIBS` in `src/Makevars.win.in`. Without this, linking fails on Windows with Rust >= 1.100 (`undefined reference to 'WaitOnAddress'`). Note that this change is not automatically reflected by `savvy-cli update`, so please update this file manually: [`Makevars.win.in`] (#479).
 
 [`Makevars.win.in`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/Makevars.win.in

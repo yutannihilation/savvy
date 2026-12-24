@@ -15,6 +15,11 @@ SEXP unwind_protect_impl(SEXP (*fun)(void *data), void *data) {
 
     jmp_buf jmpbuf;
     if (setjmp(jmpbuf)) {
+        // R_UnwindProtect() restores the protection stack to the state when it
+        // was called, so this pops the token. The caller has to protect it
+        // before any other allocation.
+        UNPROTECT(1);
+
         // Tag the pointer
         return (SEXP)((uintptr_t)token | 1);
     }

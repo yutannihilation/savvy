@@ -130,8 +130,10 @@ fn alloc_vector(arg1: SEXPTYPE, arg2: usize) -> crate::error::Result<SEXP> {
 // cf. https://en.wikipedia.org/wiki/Tagged_pointer
 pub fn handle_error(e: crate::error::Error) -> SEXP {
     match e {
-        // The token is already tagged, so pass it as it is.
-        error::Error::Aborted(token) => token,
+        // The token is already tagged, so pass it as it is. While this ends the
+        // protection of the token, nothing is allocated before the C function
+        // passes it to R_ContinueUnwind().
+        error::Error::Aborted(token) => token.into_tagged(),
 
         // In other cases, return the error string with the tag
         e => unsafe {

@@ -118,8 +118,18 @@ NULL
 }
 
 
+`call_and_alloc_on_error` <- function(`fun`) {
+  .Call(savvy_call_and_alloc_on_error__impl, `fun`)
+}
+
+
 `call_with_args` <- function(`fun`) {
   .Call(savvy_call_with_args__impl, `fun`)
+}
+
+
+`count_call_errors` <- function(`fun`, `times`) {
+  .Call(savvy_count_call_errors__impl, `fun`, `times`)
 }
 
 

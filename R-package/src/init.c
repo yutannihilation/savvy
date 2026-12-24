@@ -114,8 +114,18 @@ SEXP savvy_altstring__impl(void) {
     return handle_result(res);
 }
 
+SEXP savvy_call_and_alloc_on_error__impl(SEXP c_arg__fun) {
+    SEXP res = savvy_call_and_alloc_on_error__ffi(c_arg__fun);
+    return handle_result(res);
+}
+
 SEXP savvy_call_with_args__impl(SEXP c_arg__fun) {
     SEXP res = savvy_call_with_args__ffi(c_arg__fun);
+    return handle_result(res);
+}
+
+SEXP savvy_count_call_errors__impl(SEXP c_arg__fun, SEXP c_arg__times) {
+    SEXP res = savvy_count_call_errors__ffi(c_arg__fun, c_arg__times);
     return handle_result(res);
 }
 
@@ -822,7 +832,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_altreal_empty__impl", (DL_FUNC) &savvy_altreal_empty__impl, 0},
     {"savvy_altreal_na_only__impl", (DL_FUNC) &savvy_altreal_na_only__impl, 0},
     {"savvy_altstring__impl", (DL_FUNC) &savvy_altstring__impl, 0},
+    {"savvy_call_and_alloc_on_error__impl", (DL_FUNC) &savvy_call_and_alloc_on_error__impl, 1},
     {"savvy_call_with_args__impl", (DL_FUNC) &savvy_call_with_args__impl, 1},
+    {"savvy_count_call_errors__impl", (DL_FUNC) &savvy_count_call_errors__impl, 2},
     {"savvy_default_value_enum__impl", (DL_FUNC) &savvy_default_value_enum__impl, 1},
     {"savvy_default_value_scalar__impl", (DL_FUNC) &savvy_default_value_scalar__impl, 1},
     {"savvy_default_value_struct__impl", (DL_FUNC) &savvy_default_value_struct__impl, 1},
