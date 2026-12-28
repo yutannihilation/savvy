@@ -33,6 +33,7 @@ Under the hood, `savvy-cli update .` inserts the following line in a C function
 void R_init_yourPackage(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
+    R_forceSymbols(dll, TRUE);
 
     savvy_init_foo__impl(dll); // added!
 }

@@ -12,6 +12,8 @@
 
 - Update the syn crate to v3 (#455).
 - `savvy-cli init` now generates configuration files complatible with [ARM64 Windows] (`aarch64-pc-windows-gnullvm` target). Note that this change is not automatically reflected by `savvy-cli update`, so please update these files manually: [`configure.win`] (#459).
+- The generated `R_init_*()` function now calls `R_forceSymbols(dll, TRUE)`. Without this, `R CMD check --as-cran` on R-devel is expected to report a NOTE about native routine registration. Existing packages need to re-run `savvy-cli update` to reflect this change (#474).
+- `savvy-cli test` now calls the routines via the registered symbol objects, in the same way as an installed package does, because `R_forceSymbols(dll, TRUE)` disables looking up a routine by its name (#475).
 
 [ARM64 Windows]: https://contributor.r-project.org/windows-arm64/#rust-support
 [`configure.win`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/configure.win
