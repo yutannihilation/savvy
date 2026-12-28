@@ -18,6 +18,7 @@
 
 ### Bug fixes
 
+- `savvy-cli update` now reads the package name from the `Package:` field in `DESCRIPTION` without mistaking `Packaged:` for it (#489).
 - `OwnedListSexp::set_name_and_value()` now protects the input value from getting GC-ed (#462).
 - `savvy-cli init` now adds `-lsynchronization` to `PKG_LIBS` in `src/Makevars.win.in`. Without this, linking fails on Windows with Rust >= 1.100 (`undefined reference to 'WaitOnAddress'`). Note that this change is not automatically reflected by `savvy-cli update`, so please update this file manually: [`Makevars.win.in`] (#479).
 

@@ -97,7 +97,7 @@ fn parse_description(path: &Path) -> PackageDescription {
     let mut has_sysreq = false;
 
     for line in content.lines() {
-        if line.starts_with("Package") {
+        if line.starts_with("Package:") {
             let mut s = line.split(':');
             s.next();
             if let Some(rhs) = s.next() {
