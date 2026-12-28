@@ -6,12 +6,15 @@ on:
 
 name: check MSRV
 
+permissions:
+  contents: read
+
 jobs:
   # check at least it can build
   check-msrv:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Resolve dependencies with a modern cargo, preferring versions that
       # respect the declared rust-version, before switching to the MSRV
@@ -21,7 +24,7 @@ jobs:
         env:
           CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
 
-      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: "1.81.0"
 

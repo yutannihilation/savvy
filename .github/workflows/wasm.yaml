@@ -7,6 +7,9 @@ on:
 
 name: Check WASM build
 
+permissions:
+  contents: read
+
 jobs:
   build-wasm:
     runs-on: ubuntu-latest
@@ -15,10 +18,10 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up R
-        uses: r-lib/actions/setup-r@v2
+        uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           use-public-rspm: true
 
@@ -27,6 +30,6 @@ jobs:
           cd R-package && Rscript bootstrap.R
 
       - name: Build wasm packages
-        uses: r-wasm/actions/build-rwasm@main
+        uses: r-wasm/actions/build-rwasm@d8dfdaafe26151a9fc3b76d9f960d30a2769a308 # main
         with:
           packages: "local::./R-package"
