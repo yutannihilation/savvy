@@ -3,6 +3,38 @@
 <!-- next-header -->
 ## [Unreleased] (ReleaseDate)
 
+This release focuses on fixing a CRAN check NOTE on R-devel and Windows build/runtime failures with Rust >= 1.100 and >= 1.101. Because `savvy-cli update` only regenerates the C/R wrapper files and does not modify build templates, existing packages need both an automatic binding update and manual updates to their Windows build files:
+
+1. **Manually update Windows build files (`-lsynchronization` and Rust's LLD linker)**: `savvy-cli update` does **not** update these files automatically. Please compare your package against the latest templates and apply the changes manually:
+   - [`src/Makevars.win.in`][`Makevars.win.in`]: add `-lsynchronization` to `PKG_LIBS` (for Rust >= 1.100), and replace the hardcoded linker settings with `@LINK_FLAGS@` and `@CARGO_LINKER@` (for Rust >= 1.101). Note that `{}` in the template is a placeholder for your crate name.
+   - [`configure.win`]: update to check whether Rust's bundled LLD is needed and substitute `@LINK_FLAGS@` and `@CARGO_LINKER@`.
+   - [`tools/needs-rust-linker.R`]: add this new helper script to your package's `tools/` directory.
+
+2. **Regenerate bindings (`R_forceSymbols`)**: Update `savvy-cli` and re-run update so `src/init.c` calls `R_forceSymbols(dll, TRUE)`:
+
+   ```r
+   savvy::download_savvy_cli()
+   savvy::savvy_update()
+   ```
+
+   (If you use the CLI directly, install the latest `savvy-cli` and run `savvy-cli update`.)
+
+### Bug fixes
+
+- The generated `R_init_*()` function now calls `R_forceSymbols(dll, TRUE)`. Without this, `R CMD check --as-cran` on R-devel is expected to report a NOTE about native routine registration (#474).
+- `savvy-cli init` now adds `-lsynchronization` to `PKG_LIBS` in `src/Makevars.win.in`. Without this, linking fails on Windows with Rust >= 1.100 (`undefined reference to 'WaitOnAddress'`) (#479).
+- `savvy-cli init` now generates configuration files that link the package with the LLD bundled with Rust when Rust is >= 1.101 and GNU ld is older than 2.44 (e.g. Rtools45). Without this, the package builds on x86_64 Windows, but crashes R with an access violation when the Rust code is called. Thanks @Yousa-Mirage! (#510)
+
+### Minor improvements
+
+- `savvy-cli test` now calls the routines via the registered symbol objects, in the same way as an installed package does, because `R_forceSymbols(dll, TRUE)` disables looking up a routine by its name (#475).
+
+[`configure.win`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/configure.win
+[`Makevars.win.in`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/Makevars.win.in
+[`tools/needs-rust-linker.R`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/needs-rust-linker.R
+
+## [v0.11.0] (2026-09-06)
+
 ### Major changes
 
 - Savvy supports older R (>= 4.2) and Rust (>= 1.81), reverting the Rust edition to 2021 (#461).
@@ -11,23 +43,13 @@
 ### Minor improvements
 
 - Update the syn crate to v3 (#455).
-- `savvy-cli init` now generates configuration files complatible with [ARM64 Windows] (`aarch64-pc-windows-gnullvm` target). Note that this change is not automatically reflected by `savvy-cli update`, so please update these files manually: [`configure.win`] (#459).
-- The generated `R_init_*()` function now calls `R_forceSymbols(dll, TRUE)`. Without this, `R CMD check --as-cran` on R-devel is expected to report a NOTE about native routine registration. Existing packages need to re-run `savvy-cli update` to reflect this change (#474).
-- `savvy-cli test` now calls the routines via the registered symbol objects, in the same way as an installed package does, because `R_forceSymbols(dll, TRUE)` disables looking up a routine by its name (#475).
+- `savvy-cli init` now generates configuration files compatible with [ARM64 Windows] (`aarch64-pc-windows-gnullvm` target). Note that this change is not automatically reflected by `savvy-cli update`, so please update these files manually: [`configure.win`] (#459).
 
 [ARM64 Windows]: https://contributor.r-project.org/windows-arm64/#rust-support
-[`configure.win`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/configure.win
 
 ### Bug fixes
 
 - `OwnedListSexp::set_name_and_value()` now protects the input value from getting GC-ed (#462).
-- `savvy-cli init` now adds `-lsynchronization` to `PKG_LIBS` in `src/Makevars.win.in`. Without this, linking fails on Windows with Rust >= 1.100 (`undefined reference to 'WaitOnAddress'`). Note that this change is not automatically reflected by `savvy-cli update`, so please update this file manually: [`Makevars.win.in`] (#479).
-- `savvy-cli init` now generates configuration files that link the package with the LLD bundled with Rust when Rust is >= 1.101 and GNU ld is older than 2.44 (e.g. Rtools45). Thanks @Yousa-Mirage! (#510)
-  - Without this, the package builds on x86_64 Windows, but crashes R with an access violation when the Rust code is called.
-  - Note that this change is not automatically reflected by `savvy-cli update`, so please update these files manually: [`configure.win`], [`Makevars.win.in`], and [`tools/needs-rust-linker.R`]. 
-
-[`Makevars.win.in`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/Makevars.win.in
-[`tools/needs-rust-linker.R`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/needs-rust-linker.R
 
 ## [v0.10.2] (2026-04-23)
 
@@ -1028,7 +1050,8 @@ update`
 - `#[savvy]` now accepts `savvy::Sexp` as input.
 
 <!-- next-url -->
-[Unreleased]: https://github.com/yutannihilation/savvy/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/yutannihilation/savvy/compare/v0.11.0...HEAD
+[v0.11.0]: https://github.com/yutannihilation/savvy/compare/v0.10.2...v0.11.0
 [v0.10.2]: https://github.com/yutannihilation/savvy/compare/v0.10.1...v0.10.2
 [v0.10.1]: https://github.com/yutannihilation/savvy/compare/v0.10.0...v0.10.1
 [v0.10.0]: https://github.com/yutannihilation/savvy/compare/v0.9.4...v0.10.0
