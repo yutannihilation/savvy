@@ -53,3 +53,6 @@ sed \
   -e "s/@PROFILE@/${PROFILE}/" \
   -e "s/@FEATURE_FLAGS@/${FEATURE_FLAGS}/" \
   src/Makevars.win.in > src/Makevars.win
+
+# Fill in the linker settings. See the script for the details.
+"${R_HOME}/bin/Rscript" tools/configure-win-linker.R "${TARGET}" "${CC}"
