@@ -35,6 +35,9 @@ jobs:
           - { os: "ubuntu-latest",    r: "release",  rust: "nightly" }
           - { os: "ubuntu-latest",    r: "oldrel-4", rust: "stable", no_altrep: true }
           - { os: "ubuntu-26.04-arm", r: "release",  rust: "stable", rspm: "false"}
+          # cf. https://github.com/yutannihilation/savvy/issues/510
+          - { os: "windows-latest",   r: "release",  rust: "1.100-x86_64-pc-windows-gnu" }
+          - { os: "windows-latest",   r: "release",  rust: "stable-x86_64-pc-windows-gnu" }
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

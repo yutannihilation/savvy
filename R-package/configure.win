@@ -54,13 +54,18 @@ echo "using Rust target: '${TARGET}'"
 LINK_FLAGS=""
 CARGO_LINKER="x86_64-w64-mingw32.static.posix-gcc.exe"
 
+# When the GNU toolchain is used (i.e. on CRAN), -lgcc_eh is specified for
+# building proc-macro2, but Rtools doesn't contain libgcc_eh. This isn't used
+# in actual, but we need this tweak to please the compiler.
+GCC_MOCK='mkdir -p $(LIBDIR)/libgcc_mock && touch $(LIBDIR)/libgcc_mock/libgcc_eh.a && export LIBRARY_PATH="$${LIBRARY_PATH};$(LIBDIR)/libgcc_mock" &&'
+
 # Rust >= 1.101 doesn't work with GNU ld < 2.44 (e.g. the one of Rtools45). In
 # this case, use the linkers bundled with Rust. See the R script for the details.
 "${R_HOME}/bin/Rscript" --vanilla tools/needs-rust-linker.R "${TARGET}" "${CC}"
 
 case $? in
-  0) NEEDS_RUST_LINKER=true ;;
-  10) NEEDS_RUST_LINKER=false ;;
+  0) USE_RUST_LINKER=true ;;
+  10) USE_RUST_LINKER=false ;;
   *)
     echo "-------------- ERROR: CONFIGURATION FAILED --------------------"
     echo ""
@@ -73,7 +78,7 @@ case $? in
     ;;
 esac
 
-if [ "${NEEDS_RUST_LINKER}" = "true" ]; then
+if [ "${USE_RUST_LINKER}" = "true" ]; then
   # Run rustc in src/, where cargo is invoked from, because rustup can choose a
   # different toolchain depending on the directory.
   RUST_HOST="$(cd src && rustc --print host-tuple)"
@@ -92,6 +97,9 @@ if [ "${NEEDS_RUST_LINKER}" = "true" ]; then
   RUST_GCC="${RUST_BIN_DIR}/self-contained/x86_64-w64-mingw32-gcc.exe"
   if [ "${RUST_HOST}" = "${TARGET}" ] && [ -f "${RUST_GCC}" ]; then
     CARGO_LINKER="${RUST_GCC}"
+
+    # We don't hit the "-lgcc_eh" problems with LLD
+    GCC_MOCK=""
   fi
 fi
 
@@ -107,4 +115,5 @@ sed \
   -e "s/@FEATURE_FLAGS@/${FEATURE_FLAGS}/" \
   -e "s|@LINK_FLAGS@|$(escape "${LINK_FLAGS}")|" \
   -e "s|@CARGO_LINKER@|$(escape "${CARGO_LINKER}")|" \
+  -e "s|@GCC_MOCK@|$(escape "${GCC_MOCK}")|" \
   src/Makevars.win.in > src/Makevars.win
