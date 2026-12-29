@@ -1050,7 +1050,8 @@ update`
 - `#[savvy]` now accepts `savvy::Sexp` as input.
 
 <!-- next-url -->
-[Unreleased]: https://github.com/yutannihilation/savvy/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/yutannihilation/savvy/compare/v0.11.1...HEAD
+[v0.11.1]: https://github.com/yutannihilation/savvy/compare/v0.11.0...v0.11.1
 [v0.11.0]: https://github.com/yutannihilation/savvy/compare/v0.10.2...v0.11.0
 [v0.10.2]: https://github.com/yutannihilation/savvy/compare/v0.10.1...v0.10.2
 [v0.10.1]: https://github.com/yutannihilation/savvy/compare/v0.10.0...v0.10.1
