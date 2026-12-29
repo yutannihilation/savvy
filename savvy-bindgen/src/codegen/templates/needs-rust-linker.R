@@ -36,8 +36,15 @@ extract_version <- function(x) {
   numeric_version(version)
 }
 
+# Run rustc in src/, where cargo is invoked from, because rustup can choose a
+# different toolchain depending on the directory.
+#
 # e.g. "rustc 1.101.0 (0123456789 2026-12-20)"
-rustc_version <- extract_version(paste(run("rustc --version"), collapse = " "))
+rustc_version <- local({
+  old_wd <- setwd("src")
+  on.exit(setwd(old_wd))
+  extract_version(paste(run("rustc --version"), collapse = " "))
+})
 
 # e.g. "GNU ld (GNU Binutils) 2.43.1"; other linkers are not affected
 ld_banner <- run(paste(cc, "-Wl,--version"))[1]

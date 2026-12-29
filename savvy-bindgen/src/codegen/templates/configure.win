@@ -74,8 +74,10 @@ case $? in
 esac
 
 if [ "${NEEDS_RUST_LINKER}" = "true" ]; then
-  RUST_HOST="$(rustc --print host-tuple)"
-  RUST_SYSROOT="$(rustc --print sysroot | tr '\\' '/')"
+  # Run rustc in src/, where cargo is invoked from, because rustup can choose a
+  # different toolchain depending on the directory.
+  RUST_HOST="$(cd src && rustc --print host-tuple)"
+  RUST_SYSROOT="$(cd src && rustc --print sysroot | tr '\\' '/')"
   RUST_BIN_DIR="${RUST_SYSROOT}/lib/rustlib/${RUST_HOST}/bin"
 
   if [ ! -f "${RUST_BIN_DIR}/gcc-ld/ld.lld.exe" ]; then
