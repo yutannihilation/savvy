@@ -2,7 +2,7 @@
 //!
 //! [Error handling]: https://yutannihilation.github.io/savvy/guide/error.html
 
-use savvy_ffi::SEXP;
+use crate::unwind_protect::UnwindToken;
 
 /// Represents savvy's error. Use [`savvy_err!`] macro to create a new error.
 #[derive(Debug)]
@@ -13,10 +13,10 @@ pub enum Error {
     /// Got a vector for an argument of scalar.
     NotScalar,
 
-    /// An error raised when the program aborted, e.g. R's `stop()` or Rust's
-    /// `panic!()`. The contained `SEXP` is supposed to be passed to
-    /// `R_ContinueUnwind()` in the wrapper C code.
-    Aborted(SEXP),
+    /// An R error (e.g. `stop()`) or other non-local jump caught by
+    /// [`unwind_protect()`](crate::unwind_protect()). The contained token is
+    /// supposed to be passed to `R_ContinueUnwind()` in the wrapper C code.
+    Aborted(UnwindToken),
 
     /// The external pointer is null pointer (typically, this means it got
     /// GC-ed).
