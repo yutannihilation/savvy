@@ -29,6 +29,11 @@ jobs:
           - { os: "macos-latest",     r: "release",  rust: "stable" }
           - { os: "macos-15-intel",   r: "release",  rust: "stable" }
           - { os: "windows-latest",   r: "release",  rust: "stable" }
+          # Pinned Rust versions with each host toolchain, to see the effect of native TLS (Rust >= 1.101) on Rtools' linker (#510)
+          - { os: "windows-latest",   r: "release",  rust: "1.101", rust_target: "x86_64-pc-windows-gnu" }
+          - { os: "windows-latest",   r: "release",  rust: "1.100", rust_target: "x86_64-pc-windows-gnu" }
+          - { os: "windows-latest",   r: "release",  rust: "1.101-x86_64-pc-windows-gnu" }
+          - { os: "windows-latest",   r: "release",  rust: "1.100-x86_64-pc-windows-gnu" }
           - { os: "windows-11-arm",   r: "release",  rust: "stable", rust_target: "aarch64-pc-windows-gnullvm" }
           - { os: "ubuntu-latest",    r: "release",  rust: "stable" }
           - { os: "ubuntu-latest",    r: "devel",    rust: "stable", http-user-agent: "release" }
@@ -44,7 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        if: ${{ matrix.config.rust == 'nightly' || matrix.config.rust_target != null }}
+        if: ${{ matrix.config.rust != 'stable' || matrix.config.rust_target != null }}
         with:
           toolchain: ${{ matrix.config.rust }}
           targets: ${{ matrix.config.rust_target }}
