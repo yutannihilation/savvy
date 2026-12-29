@@ -1,0 +1,50 @@
+# Check if the package needs to be linked with the linker bundled with Rust
+# instead of the one of Rtools. The exit status is 0 if it does, otherwise 1.
+#
+# Usage (called from configure.win):
+#
+#   Rscript tools/needs-rust-linker.R <Rust target> <C compiler>
+#
+# Rust >= 1.101 uses native thread-local storage on x86_64-pc-windows-gnu, and
+# GNU ld < 2.44 (e.g. the one of Rtools45) links it wrongly. The result is a
+# DLL that crashes R with an access violation.
+#
+# cf. https://github.com/yutannihilation/savvy/issues/510
+
+args <- commandArgs(trailingOnly = TRUE)
+target <- args[1]
+cc <- args[2]
+
+# Run a command and return the lines of its output. Return character(0) if the
+# command is not available or fails.
+run <- function(command) {
+  tryCatch(
+    suppressWarnings(system(command, intern = TRUE, ignore.stderr = TRUE)),
+    error = function(e) character(0)
+  )
+}
+
+# Extract the first version number (e.g. "1.101.0") from a string. Return NULL
+# if there's none.
+extract_version <- function(x) {
+  version <- regmatches(x, regexpr("[0-9]+(\\.[0-9]+)+", x))
+  if (length(version) == 0L) {
+    return(NULL)
+  }
+  numeric_version(version)
+}
+
+# e.g. "rustc 1.101.0 (0123456789 2026-12-20)"
+rustc_version <- extract_version(paste(run("rustc --version"), collapse = " "))
+
+# e.g. "GNU ld (GNU Binutils) 2.43.1"; other linkers are not affected
+ld_banner <- run(paste(cc, "-Wl,--version"))[1]
+ld_version <- if (isTRUE(startsWith(ld_banner, "GNU ld"))) {
+  extract_version(sub("^GNU ld( \\(.*\\))?", "", ld_banner))
+}
+
+needs_rust_linker <- identical(target, "x86_64-pc-windows-gnu") &&
+  !is.null(rustc_version) && rustc_version >= "1.101" &&
+  !is.null(ld_version) && ld_version < "2.44"
+
+quit(status = if (needs_rust_linker) 0 else 1)

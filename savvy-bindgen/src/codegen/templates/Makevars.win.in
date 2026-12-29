@@ -11,8 +11,8 @@ LIBDIR = $(TARGET_DIR)/$(TARGET)/$(subst dev,debug,$(PROFILE))
 STATLIB = $(LIBDIR)/lib{}.a
 PKG_LIBS = @LINK_FLAGS@ -L$(LIBDIR) -l{} -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
 
-# The linker that cargo uses for proc macros and build scripts. This and
-# @LINK_FLAGS@ in PKG_LIBS are filled in by tools/configure-win-linker.R.
+# The linker that cargo uses for proc macros and build scripts. This and the
+# linker flags at the head of PKG_LIBS are filled in by configure.win.
 CARGO_LINKER = @CARGO_LINKER@
 
 all: $(SHLIB) clean_intermediate

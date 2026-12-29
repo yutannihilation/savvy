@@ -78,7 +78,7 @@ After `savvy::savvy_init()`, the structure of your R package should look like be
 ├── cleanup.win             <-------(2)
 ├── foofoofoofoo.Rproj
 ├── tools
-│   └── configure-win-linker.R  <---(2)
+│   └── needs-rust-linker.R <-------(2)
 └── src
     ├── Makevars.in         <-------(2)
     ├── Makevars.win.in     <-------(2)
@@ -95,7 +95,7 @@ After `savvy::savvy_init()`, the structure of your R package should look like be
 
 1. `000-wrappers.R`: R functions for the corresponding Rust functions
 2. `configure*`, `cleanup*`, `Makevars.in`, `Makevars.win.in`, and
-   `tools/configure-win-linker.R`: Necessary build settings for compiling Rust
+   `tools/needs-rust-linker.R`: Necessary build settings for compiling Rust
    code
 3. `init.c` and `api.h`: C functions for the corresponding Rust functions
 4. `<your package>-win.def` and `.cargo/config.toml`: These are tricks to avoid

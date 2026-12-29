@@ -48,11 +48,54 @@ case "$($CC -dumpmachine)" in
 esac
 echo "using Rust target: '${TARGET}'"
 
+# By default, nothing is added to the link of the DLL, and cargo uses Rtools'
+# gcc to link proc macros and build scripts. Rtools doesn't have gcc in the
+# name that cargo expects, so this needs to be specified explicitly.
+LINK_FLAGS=""
+CARGO_LINKER="x86_64-w64-mingw32.static.posix-gcc.exe"
+
+# Rust >= 1.101 doesn't work with GNU ld < 2.44 (e.g. the one of Rtools45). In
+# this case, use the linkers bundled with Rust. See the R script for the details.
+if "${R_HOME}/bin/Rscript" --vanilla tools/needs-rust-linker.R "${TARGET}" "${CC}"; then
+  RUST_HOST="$(rustc --print host-tuple)"
+  RUST_SYSROOT="$(rustc --print sysroot | tr '\\' '/')"
+  RUST_BIN_DIR="${RUST_SYSROOT}/lib/rustlib/${RUST_HOST}/bin"
+
+  if [ ! -f "${RUST_BIN_DIR}/gcc-ld/ld.lld.exe" ]; then
+    echo "-------------- ERROR: CONFIGURATION FAILED --------------------"
+    echo ""
+    echo "Rust >= 1.101 requires GNU ld >= 2.44 or the LLD bundled with Rust"
+    echo "to link this package, but GNU ld is older and LLD is not found in:"
+    echo ""
+    echo "  ${RUST_BIN_DIR}/gcc-ld"
+    echo ""
+    echo "Please install Rust via rustup, or use Rust 1.100 or older."
+    echo ""
+    echo "https://www.rust-lang.org/tools/install"
+    echo ""
+    echo "---------------------------------------------------------------"
+
+    exit 1
+  fi
+
+  echo "using the LLD bundled with Rust, as GNU ld is too old"
+
+  # The package's DLL is linked by Rtools' gcc as usual, but gcc calls LLD
+  # instead of its own ld.
+  LINK_FLAGS="-fuse-ld=lld \"-B${RUST_BIN_DIR}/gcc-ld\""
+
+  # If rustc itself is the windows-gnu build, proc macros and build scripts have
+  # the same problem, so let cargo use the gcc bundled with Rust to link them.
+  RUST_GCC="${RUST_BIN_DIR}/self-contained/x86_64-w64-mingw32-gcc.exe"
+  if [ "${RUST_HOST}" = "${TARGET}" ] && [ -f "${RUST_GCC}" ]; then
+    CARGO_LINKER="${RUST_GCC}"
+  fi
+fi
+
 sed \
   -e "s/@TARGET@/${TARGET}/" \
   -e "s/@PROFILE@/${PROFILE}/" \
   -e "s/@FEATURE_FLAGS@/${FEATURE_FLAGS}/" \
+  -e "s|@LINK_FLAGS@|${LINK_FLAGS}|" \
+  -e "s|@CARGO_LINKER@|${CARGO_LINKER}|" \
   src/Makevars.win.in > src/Makevars.win
-
-# Fill in the linker settings. See the script for the details.
-"${R_HOME}/bin/Rscript" tools/configure-win-linker.R "${TARGET}" "${CC}"

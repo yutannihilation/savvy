@@ -4,7 +4,7 @@ mod utils;
 use parse_manifest::*;
 use savvy_bindgen::generate_cleanup_win;
 use savvy_bindgen::generate_configure_win;
-use savvy_bindgen::generate_configure_win_linker;
+use savvy_bindgen::generate_needs_rust_linker;
 use utils::*;
 
 use async_process::Stdio;
@@ -145,7 +145,7 @@ const PATH_CONFIGURE: &str = "configure";
 const PATH_CLEANUP: &str = "cleanup";
 const PATH_MAKEVARS_WIN_IN: &str = "src/Makevars.win.in";
 const PATH_CONFIGURE_WIN: &str = "configure.win";
-const PATH_CONFIGURE_WIN_LINKER: &str = "tools/configure-win-linker.R";
+const PATH_NEEDS_RUST_LINKER: &str = "tools/needs-rust-linker.R";
 const PATH_CLEANUP_WIN: &str = "cleanup.win";
 const PATH_GITIGNORE: &str = "src/.gitignore";
 const PATH_C_IMPL: &str = "src/init.c";
@@ -432,8 +432,8 @@ savvy = "*""#,
     write_file(&path.join(PATH_CONFIGURE_WIN), &generate_configure_win());
     std::fs::create_dir_all(path.join("tools")).expect("Failed to create tools dir");
     write_file(
-        &path.join(PATH_CONFIGURE_WIN_LINKER),
-        &generate_configure_win_linker(),
+        &path.join(PATH_NEEDS_RUST_LINKER),
+        &generate_needs_rust_linker(),
     );
     write_file(&path.join(PATH_CLEANUP_WIN), &generate_cleanup_win());
 
