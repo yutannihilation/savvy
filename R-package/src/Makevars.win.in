@@ -11,14 +11,20 @@ LIBDIR = $(TARGET_DIR)/$(TARGET)/$(subst dev,debug,$(PROFILE))
 STATLIB = $(LIBDIR)/libsimple_savvy.a
 PKG_LIBS = @LINK_FLAGS@ -L$(LIBDIR) -lsimple_savvy -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
 
+# The linker that cargo uses for proc macros and build scripts. This and the
+# linker flags at the head of PKG_LIBS are filled in by configure.win.
+CARGO_LINKER = @CARGO_LINKER@
+
 all: $(SHLIB) clean_intermediate
 
 $(SHLIB): $(STATLIB)
 
 $(STATLIB):
-	export CC="$(CC)" && \
+	export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(CARGO_LINKER)" && \
+	  export CC="$(CC)" && \
 	  export CFLAGS="$(CFLAGS)" && \
 	  export RUSTFLAGS="$(RUSTFLAGS)" && \
+	  @GCC_MOCK@ \
 	  cargo build --target $(TARGET) --lib --profile $(PROFILE) $(FEATURE_FLAGS) --manifest-path ./rust/Cargo.toml --target-dir $(TARGET_DIR)
 
 clean_intermediate: $(SHLIB)
