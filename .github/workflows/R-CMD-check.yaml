@@ -29,7 +29,7 @@ jobs:
           - { os: "macos-latest",     r: "release",  rust: "stable" }
           - { os: "macos-15-intel",   r: "release",  rust: "stable" }
           - { os: "windows-latest",   r: "release",  rust: "stable" }
-          - { os: "windows-latest",   r: "release",  rust: "1.100.1" } # cf. https://github.com/yutannihilation/savvy/issues/510
+          - { os: "windows-latest",   r: "release",  rust: "1.100", rust_target: "x86_64-pc-windows-gnu" } # cf. https://github.com/yutannihilation/savvy/issues/510
           - { os: "windows-11-arm",   r: "release",  rust: "stable", rust_target: "aarch64-pc-windows-gnullvm" }
           - { os: "ubuntu-latest",    r: "release",  rust: "stable" }
           - { os: "ubuntu-latest",    r: "devel",    rust: "stable", http-user-agent: "release" }
