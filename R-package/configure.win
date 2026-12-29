@@ -109,10 +109,16 @@ if [ "${NEEDS_RUST_LINKER}" = "true" ]; then
   fi
 fi
 
+# Escape the characters that are special in the replacement of sed, as these
+# can be contained in a path.
+escape() {
+  printf '%s' "$1" | sed 's/[\\&|]/\\&/g'
+}
+
 sed \
   -e "s/@TARGET@/${TARGET}/" \
   -e "s/@PROFILE@/${PROFILE}/" \
   -e "s/@FEATURE_FLAGS@/${FEATURE_FLAGS}/" \
-  -e "s|@LINK_FLAGS@|${LINK_FLAGS}|" \
-  -e "s|@CARGO_LINKER@|${CARGO_LINKER}|" \
+  -e "s|@LINK_FLAGS@|$(escape "${LINK_FLAGS}")|" \
+  -e "s|@CARGO_LINKER@|$(escape "${CARGO_LINKER}")|" \
   src/Makevars.win.in > src/Makevars.win
