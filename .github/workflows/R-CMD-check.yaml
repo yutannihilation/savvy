@@ -19,22 +19,19 @@ jobs:
       run:
         shell: bash
 
-    name: "${{ matrix.config.os }} (R: ${{ matrix.config.r }}, rust: ${{ matrix.config.rust }})"
+    name: "${{ matrix.config.variant }} (rust: ${{ matrix.config.rust }})"
 
     strategy:
       fail-fast: false
       matrix:
         config:
-          # prettier-ignore
-          - { os: "macos-latest",     r: "release",  rust: "stable" }
-          - { os: "macos-15-intel",   r: "release",  rust: "stable" }
-          - { os: "windows-latest",   r: "release",  rust: "stable" }
-          - { os: "windows-11-arm",   r: "release",  rust: "stable", rust_target: "aarch64-pc-windows-gnullvm" }
-          - { os: "ubuntu-latest",    r: "release",  rust: "stable" }
-          - { os: "ubuntu-latest",    r: "devel",    rust: "stable", http-user-agent: "release" }
-          - { os: "ubuntu-latest",    r: "release",  rust: "nightly" }
-          - { os: "ubuntu-latest",    r: "oldrel-4", rust: "stable", no_altrep: true }
-          - { os: "ubuntu-26.04-arm", r: "release",  rust: "stable", rspm: "false"}
+          # TEMPORARY: investigate libgcc_mock with a windows-gnu host toolchain
+          - { os: "windows-latest", r: "release", rust: "stable-x86_64-pc-windows-gnu",  variant: "main" }
+          - { os: "windows-latest", r: "release", rust: "stable-x86_64-pc-windows-gnu",  variant: "pr512" }
+          - { os: "windows-latest", r: "release", rust: "nightly-x86_64-pc-windows-gnu", variant: "main" }
+          - { os: "windows-latest", r: "release", rust: "nightly-x86_64-pc-windows-gnu", variant: "pr512" }
+          - { os: "windows-latest", r: "release", rust: "stable-x86_64-pc-windows-gnu",  variant: "no-mock" }
+          - { os: "windows-latest", r: "release", rust: "nightly-x86_64-pc-windows-gnu", variant: "no-mock" }
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -48,6 +45,19 @@ jobs:
         with:
           toolchain: ${{ matrix.config.rust }}
           targets: ${{ matrix.config.rust_target }}
+
+      - name: Apply variant
+        run: |
+          F="R-package/src/Makevars.win.in savvy-bindgen/src/codegen/templates/Makevars.win.in"
+          if [ "${{ matrix.config.variant }}" = "pr512" ]; then
+            git fetch origin 1e661bdd5011eaf30990e8d6fb7d2bb28293d1fe
+            git checkout FETCH_HEAD -- $F
+          elif [ "${{ matrix.config.variant }}" = "no-mock" ]; then
+            # remove only the mock, keep CARGO_LINKER
+            sed -i -e '/libgcc_mock/d' $F
+          fi
+          git diff --stat
+          rustc -vV
 
       - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
