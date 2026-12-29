@@ -22,8 +22,12 @@
 
 - `OwnedListSexp::set_name_and_value()` now protects the input value from getting GC-ed (#462).
 - `savvy-cli init` now adds `-lsynchronization` to `PKG_LIBS` in `src/Makevars.win.in`. Without this, linking fails on Windows with Rust >= 1.100 (`undefined reference to 'WaitOnAddress'`). Note that this change is not automatically reflected by `savvy-cli update`, so please update this file manually: [`Makevars.win.in`] (#479).
+- `savvy-cli init` now generates configuration files that link the package with the LLD bundled with Rust when Rust is >= 1.101 and GNU ld is older than 2.44 (e.g. Rtools45). Thanks @Yousa-Mirage! (#510)
+  - Without this, the package builds on x86_64 Windows, but crashes R with an access violation when the Rust code is called.
+  - Note that this change is not automatically reflected by `savvy-cli update`, so please update these files manually: [`configure.win`], [`Makevars.win.in`], and [`tools/needs-rust-linker.R`]. 
 
 [`Makevars.win.in`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/Makevars.win.in
+[`tools/needs-rust-linker.R`]: https://github.com/yutannihilation/savvy/blob/main/savvy-bindgen/src/codegen/templates/needs-rust-linker.R
 
 ## [v0.10.2] (2026-04-23)
 

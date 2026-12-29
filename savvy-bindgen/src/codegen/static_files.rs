@@ -24,6 +24,10 @@ pub fn generate_configure_win() -> String {
     include_str!("./templates/configure.win").to_string()
 }
 
+pub fn generate_needs_rust_linker() -> String {
+    include_str!("./templates/needs-rust-linker.R").to_string()
+}
+
 pub fn generate_cleanup_win() -> String {
     include_str!("./templates/cleanup.win").to_string()
 }
