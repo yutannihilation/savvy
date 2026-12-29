@@ -56,7 +56,24 @@ CARGO_LINKER="x86_64-w64-mingw32.static.posix-gcc.exe"
 
 # Rust >= 1.101 doesn't work with GNU ld < 2.44 (e.g. the one of Rtools45). In
 # this case, use the linkers bundled with Rust. See the R script for the details.
-if "${R_HOME}/bin/Rscript" --vanilla tools/needs-rust-linker.R "${TARGET}" "${CC}"; then
+"${R_HOME}/bin/Rscript" --vanilla tools/needs-rust-linker.R "${TARGET}" "${CC}"
+
+case $? in
+  0) NEEDS_RUST_LINKER=true ;;
+  10) NEEDS_RUST_LINKER=false ;;
+  *)
+    echo "-------------- ERROR: CONFIGURATION FAILED --------------------"
+    echo ""
+    echo "Failed to run tools/needs-rust-linker.R, which checks if the"
+    echo "linker of Rtools can be used with this version of Rust."
+    echo ""
+    echo "---------------------------------------------------------------"
+
+    exit 1
+    ;;
+esac
+
+if [ "${NEEDS_RUST_LINKER}" = "true" ]; then
   RUST_HOST="$(rustc --print host-tuple)"
   RUST_SYSROOT="$(rustc --print sysroot | tr '\\' '/')"
   RUST_BIN_DIR="${RUST_SYSROOT}/lib/rustlib/${RUST_HOST}/bin"

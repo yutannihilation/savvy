@@ -1,5 +1,7 @@
 # Check if the package needs to be linked with the linker bundled with Rust
-# instead of the one of Rtools. The exit status is 0 if it does, otherwise 1.
+# instead of the one of Rtools. The exit status is 0 if it does, and 10 if it
+# doesn't. Any other status means the check itself failed (R exits with 1 on an
+# error, and with 2 if it cannot read this file).
 #
 # Usage (called from configure.win):
 #
@@ -47,4 +49,4 @@ needs_rust_linker <- identical(target, "x86_64-pc-windows-gnu") &&
   !is.null(rustc_version) && rustc_version >= "1.101" &&
   !is.null(ld_version) && ld_version < "2.44"
 
-quit(status = if (needs_rust_linker) 0 else 1)
+quit(status = if (needs_rust_linker) 0 else 10)
