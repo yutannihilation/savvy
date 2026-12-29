@@ -97,10 +97,10 @@ if [ "${USE_RUST_LINKER}" = "true" ]; then
   RUST_GCC="${RUST_BIN_DIR}/self-contained/x86_64-w64-mingw32-gcc.exe"
   if [ "${RUST_HOST}" = "${TARGET}" ] && [ -f "${RUST_GCC}" ]; then
     CARGO_LINKER="${RUST_GCC}"
-  fi
 
-  # We don't hit the "-lgcc_eh" problems with LLD
-  GCC_MOCK=""
+    # We don't hit the "-lgcc_eh" problems with LLD
+    GCC_MOCK=""
+  fi
 fi
 
 # Escape the characters that are special in the replacement of sed, as these
