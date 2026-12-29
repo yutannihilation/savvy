@@ -13,33 +13,92 @@ permissions:
   contents: read
 
 jobs:
-  old-rust:
-    runs-on: windows-latest
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
     defaults:
       run:
         shell: bash
+
+    name: "${{ matrix.config.os }} (R: ${{ matrix.config.r }}, rust: ${{ matrix.config.rust }})"
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          # prettier-ignore
+          - { os: "macos-latest",     r: "release",  rust: "stable" }
+          - { os: "macos-15-intel",   r: "release",  rust: "stable" }
+          - { os: "windows-latest",   r: "release",  rust: "stable" }
+          - { os: "windows-11-arm",   r: "release",  rust: "stable", rust_target: "aarch64-pc-windows-gnullvm" }
+          - { os: "ubuntu-latest",    r: "release",  rust: "stable" }
+          - { os: "ubuntu-latest",    r: "devel",    rust: "stable", http-user-agent: "release" }
+          - { os: "ubuntu-latest",    r: "release",  rust: "nightly" }
+          - { os: "ubuntu-latest",    r: "oldrel-4", rust: "stable", no_altrep: true }
+          - { os: "ubuntu-26.04-arm", r: "release",  rust: "stable", rspm: "false"}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
     steps:
-      - name: Which Rust versions link with the bundled gcc by default?
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        if: ${{ matrix.config.rust != 'stable' || matrix.config.rust_target != null }}
+        with:
+          toolchain: ${{ matrix.config.rust }}
+          targets: ${{ matrix.config.rust_target }}
+
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          r-version: ${{ matrix.config.r }}
+          http-user-agent: ${{ matrix.config.http-user-agent }}
+          use-public-rspm: ${{ matrix.config.rspm || 'true' }}
+
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          extra-packages: |
+            any::rcmdcheck
+            github::yutannihilation/savvy-helper-R-package
+          needs: check
+          working-directory: R-package
+
+      # TODO: The `altrep` feature requires R >= 4.3.
+      - name: Remove ALTREP from R-package
+        if: ${{ matrix.config.no_altrep }}
         run: |
-          for n in x86_64-w64-mingw32-gcc; do
-            for i in 1 2 3 4 5 6 7 8; do
-              p="$(type -P $n || true)"
-              [ -n "$p" ] || break
-              [ -f "$p" ] || p="$p.exe"
-              echo "hiding $p"
-              mv "$p" "$p.disabled"
-            done
-          done
-          cd "$RUNNER_TEMP"
-          mkdir -p t/src && cd t
-          printf '[package]\nname = "t"\nversion = "0.1.0"\nedition = "2018"\nbuild = "build.rs"\n[lib]\nproc-macro = true\n' > Cargo.toml
-          echo 'fn main(){}' > build.rs
-          echo '' > src/lib.rs
-          export PATH="/c/rtools45/x86_64-w64-mingw32.static.posix/bin:$PATH"
-          for v in 1.45 1.48 1.56 1.65 1.70 1.80 1.85 1.90; do
-            rustup toolchain install $v-x86_64-pc-windows-gnu --profile minimal --force-non-host >/dev/null 2>&1 || { echo "RESULT $v: install failed"; continue; }
-            rm -rf target
-            if cargo +$v-x86_64-pc-windows-gnu build --target x86_64-pc-windows-gnu > log.txt 2>&1; then echo "RESULT $v: default linker OK"; else echo "RESULT $v: default linker FAILED"; tail -5 log.txt; fi
-            rm -rf target
-            if CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32.static.posix-gcc.exe cargo +$v-x86_64-pc-windows-gnu build --target x86_64-pc-windows-gnu > log.txt 2>&1; then echo "RESULT $v: Rtools gcc OK"; else echo "RESULT $v: Rtools gcc FAILED: $(grep -o 'cannot find -l[a-z_]*' log.txt | sort -u | tr '\n' ' ')"; fi
-          done
+          sed -i 's/^savvy = { path = "..\/..\/..\/", features = \[.*\] }$/savvy = { path = "..\/..\/..\/", features = ["complex", "logger"] }/' R-package/src/rust/Cargo.toml
+          sed -i '/^mod altrep;$/d' R-package/src/rust/src/lib.rs
+          rm R-package/src/rust/src/altrep.rs
+          rm R-package/tests/testthat/test-altrep.R
+
+          cargo run --manifest-path ./savvy-cli/Cargo.toml -- update ./R-package
+
+          git diff --stat
+
+      - name: Run cargo test
+        run: |
+          cargo test --manifest-path=./savvy-macro/Cargo.toml
+          cargo test --manifest-path=./savvy-bindgen/Cargo.toml
+          cargo test --manifest-path=./savvy-cli/Cargo.toml
+
+          # run `savvy-cli test` to test savvy itself
+          cargo r-test --features complex
+
+          # run `savvy-cli test` on R-package to test `savvy-cli test`
+          cargo r-test ./R-package/src/rust/
+        env:
+          SAVVY_PROFILE: dev
+
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          args: 'c("--no-manual")' # no --as-cran
+          upload-snapshots: true
+          working-directory: R-package
+        env:
+          MAKEFLAGS: -j2 # cf. https://github.com/yutannihilation/savvy/issues/355#issuecomment-2740005471
+          SAVVY_PROFILE: dev
+
+      - name: debug
+        run: cat ./R-package/check/*.Rcheck/00install.out
+        if: ${{ always() }}
