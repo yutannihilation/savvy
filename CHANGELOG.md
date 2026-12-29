@@ -1,7 +1,7 @@
 # Changelog
 
 <!-- next-header -->
-## [Unreleased] (ReleaseDate)
+## [v0.11.1] (2026-12-29)
 
 This release focuses on fixing a CRAN check NOTE on R-devel and Windows build/runtime failures with Rust >= 1.100 and >= 1.101. Because `savvy-cli update` only regenerates the C/R wrapper files and does not modify build templates, existing packages need both an automatic binding update and manual updates to their Windows build files:
 
