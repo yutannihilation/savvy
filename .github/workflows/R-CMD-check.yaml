@@ -13,125 +13,33 @@ permissions:
   contents: read
 
 jobs:
-  R-CMD-check:
-    runs-on: ${{ matrix.config.os }}
+  old-rust:
+    runs-on: windows-latest
     defaults:
       run:
         shell: bash
-
-    name: "${{ matrix.config.variant }} (rust: ${{ matrix.config.rust }})"
-
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-          # TEMPORARY: investigate libgcc_mock with a windows-gnu host toolchain
-          - { os: "windows-latest", r: "release", rust: "1.100-x86_64-pc-windows-gnu", variant: "main" }
-          - { os: "windows-latest", r: "release", rust: "1.100-x86_64-pc-windows-gnu", variant: "pr512" }
-          - { os: "windows-latest", r: "release", rust: "1.100-x86_64-pc-windows-gnu", variant: "no-mock" }
-          - { os: "windows-latest", r: "release", rust: "stable-x86_64-pc-windows-gnu", variant: "main" }
-          - { os: "windows-latest", r: "release", rust: "stable-x86_64-pc-windows-gnu", variant: "pr512" }
-          - { os: "windows-latest", r: "release", rust: "stable-x86_64-pc-windows-gnu", variant: "no-mock" }
-
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      R_KEEP_PKG_SOURCE: yes
-
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        if: ${{ matrix.config.rust != 'stable' || matrix.config.rust_target != null }}
-        with:
-          toolchain: ${{ matrix.config.rust }}
-          targets: ${{ matrix.config.rust_target }}
-
-      - name: Apply variant
+      - name: Which Rust versions link with the bundled gcc by default?
         run: |
-          F="R-package/src/Makevars.win.in savvy-bindgen/src/codegen/templates/Makevars.win.in"
-          if [ "${{ matrix.config.variant }}" = "pr512" ]; then
-            git fetch origin 1e661bdd5011eaf30990e8d6fb7d2bb28293d1fe
-            git checkout FETCH_HEAD -- $F
-          elif [ "${{ matrix.config.variant }}" = "no-mock" ]; then
-            # remove only the mock, keep CARGO_LINKER
-            sed -i -e '/libgcc_mock/d' $F
-          fi
-          git diff --stat
-          rustc -vV
-
-      # GitHub's runner has other MinGW toolchains on PATH, which a usual
-      # Windows machine with Rtools doesn't.
-      - name: Hide the MinGW gcc of the runner
-        run: |
-          for i in 1 2 3 4 5 6 7 8; do
-            p="$(type -P x86_64-w64-mingw32-gcc || true)"
-            [ -n "$p" ] || break
-            [ -f "$p" ] || p="$p.exe"
-            echo "hiding $p"
-            mv "$p" "$p.disabled"
+          for n in x86_64-w64-mingw32-gcc; do
+            for i in 1 2 3 4 5 6 7 8; do
+              p="$(type -P $n || true)"
+              [ -n "$p" ] || break
+              [ -f "$p" ] || p="$p.exe"
+              echo "hiding $p"
+              mv "$p" "$p.disabled"
+            done
           done
-          ls "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-gnu/bin/self-contained" || true
-          ls "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-gnu/lib/self-contained" || true
-
-      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
-        with:
-          r-version: ${{ matrix.config.r }}
-          http-user-agent: ${{ matrix.config.http-user-agent }}
-          use-public-rspm: ${{ matrix.config.rspm || 'true' }}
-
-      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
-        with:
-          extra-packages: |
-            any::rcmdcheck
-            github::yutannihilation/savvy-helper-R-package
-          needs: check
-          working-directory: R-package
-
-      - name: Experiment with rustc directly
-        run: |
           cd "$RUNNER_TEMP"
-          echo 'fn main(){}' > m.rs
+          mkdir -p t/src && cd t
+          printf '[package]\nname = "t"\nversion = "0.1.0"\nedition = "2018"\nbuild = "build.rs"\n[lib]\nproc-macro = true\n' > Cargo.toml
+          echo 'fn main(){}' > build.rs
+          echo '' > src/lib.rs
           export PATH="/c/rtools45/x86_64-w64-mingw32.static.posix/bin:$PATH"
-          type -a x86_64-w64-mingw32-gcc gcc x86_64-w64-mingw32.static.posix-gcc || true
-          echo "::group::default linker"
-          rustc --print link-args m.rs || echo "FAILED: default linker"
-          echo "::endgroup::"
-          echo "::group::Rtools gcc as linker"
-          rustc --print link-args -C linker=x86_64-w64-mingw32.static.posix-gcc.exe m.rs || echo "FAILED: Rtools gcc"
-          echo "::endgroup::"
-
-      # TODO: The `altrep` feature requires R >= 4.3.
-      - name: Remove ALTREP from R-package
-        if: ${{ matrix.config.no_altrep }}
-        run: |
-          sed -i 's/^savvy = { path = "..\/..\/..\/", features = \[.*\] }$/savvy = { path = "..\/..\/..\/", features = ["complex", "logger"] }/' R-package/src/rust/Cargo.toml
-          sed -i '/^mod altrep;$/d' R-package/src/rust/src/lib.rs
-          rm R-package/src/rust/src/altrep.rs
-          rm R-package/tests/testthat/test-altrep.R
-
-          cargo run --manifest-path ./savvy-cli/Cargo.toml -- update ./R-package
-
-          git diff --stat
-
-      - name: Run cargo test
-        run: |
-          # run `savvy-cli test` to test savvy itself
-          cargo r-test --features complex
-
-          # run `savvy-cli test` on R-package to test `savvy-cli test`
-          cargo r-test ./R-package/src/rust/
-        env:
-          SAVVY_PROFILE: dev
-
-      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
-        with:
-          args: 'c("--no-manual")' # no --as-cran
-          upload-snapshots: true
-          working-directory: R-package
-        env:
-          MAKEFLAGS: -j2 # cf. https://github.com/yutannihilation/savvy/issues/355#issuecomment-2740005471
-          SAVVY_PROFILE: dev
-
-      - name: debug
-        run: cat ./R-package/check/*.Rcheck/00install.out
-        if: ${{ always() }}
+          for v in 1.45 1.48 1.56 1.65 1.70 1.80 1.85 1.90; do
+            rustup toolchain install $v-x86_64-pc-windows-gnu --profile minimal --force-non-host >/dev/null 2>&1 || { echo "RESULT $v: install failed"; continue; }
+            rm -rf target
+            if cargo +$v-x86_64-pc-windows-gnu build --target x86_64-pc-windows-gnu > log.txt 2>&1; then echo "RESULT $v: default linker OK"; else echo "RESULT $v: default linker FAILED"; tail -5 log.txt; fi
+            rm -rf target
+            if CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32.static.posix-gcc.exe cargo +$v-x86_64-pc-windows-gnu build --target x86_64-pc-windows-gnu > log.txt 2>&1; then echo "RESULT $v: Rtools gcc OK"; else echo "RESULT $v: Rtools gcc FAILED: $(grep -o 'cannot find -l[a-z_]*' log.txt | sort -u | tr '\n' ' ')"; fi
+          done
