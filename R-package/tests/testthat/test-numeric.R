@@ -101,6 +101,13 @@ test_that("NumericScalar works for usize conversions", {
   expect_error(usize_to_string_scalar(9007199254740992.0))
 })
 
+test_that("real to i32 rounds integer-ish values (#482)", {
+  x <- c((0.1 + 0.7) * 10, 2.999, -0.995, 3.0000000001)
+  expect_equal(times_two_numeric_i32(x), c(16L, 6L, -2L, 6L))
+
+  expect_error(times_two_numeric_i32(-2147483648.0))
+})
+
 test_that("is_numeric() rejects logical (#387)", {
   expect_true(is_numeric(0))
   expect_true(is_numeric(NA_real_))

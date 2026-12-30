@@ -5,7 +5,8 @@ use crate::{savvy_err, IntegerSexp, NotAvailableValue, RealSexp, Sexp};
 // --- Utils -------------------------
 
 const I32MAX: f64 = i32::MAX as f64;
-const I32MIN: f64 = i32::MIN as f64;
+// i32::MIN is R's NA_integer_; it must not be accepted as a castable real.
+const I32MIN_CASTABLE: f64 = (i32::MIN + 1) as f64;
 
 // f64 can represent 2^53
 //
@@ -23,12 +24,12 @@ const TOLERANCE: f64 = 0.01; // This is super-tolerant than vctrs, but this shou
 fn try_cast_f64_to_i32(f: f64) -> crate::Result<i32> {
     if f.is_na() || f.is_nan() {
         Ok(i32::na())
-    } else if f.is_infinite() || !(I32MIN..=I32MAX).contains(&f) {
+    } else if f.is_infinite() || !(I32MIN_CASTABLE..=I32MAX).contains(&f) {
         Err(savvy_err!("{f:?} is out of range for integer"))
     } else if (f - f.round()).abs() > TOLERANCE {
         Err(savvy_err!("{f:?} is not integer-ish"))
     } else {
-        Ok(f as i32)
+        Ok(f.round() as i32)
     }
 }
 
@@ -58,7 +59,7 @@ fn try_cast_f64_to_usize(f: f64) -> crate::Result<usize> {
     } else if (f - f.round()).abs() > TOLERANCE {
         Err(savvy_err!("{f:?} is not integer-ish"))
     } else {
-        Ok(f as usize)
+        Ok(f.round() as usize)
     }
 }
 
@@ -563,5 +564,47 @@ impl TryFrom<Sexp> for NumericScalar {
                 "Should not reach here!".to_string(),
             )),
         }
+    }
+}
+
+#[cfg(test)]
+mod try_cast_tests {
+    use crate::OwnedRealSexp;
+
+    use super::NumericSexp;
+
+    fn numeric_from_reals(values: &[f64]) -> NumericSexp {
+        let owned = OwnedRealSexp::try_from_slice(values).unwrap();
+        owned.as_read_only().try_into().unwrap()
+    }
+
+    /// Regression for https://github.com/yutannihilation/savvy/issues/482
+    #[test]
+    fn f64_to_i32_rounds_integer_ish_values() {
+        let values = [
+            (0.1 + 0.7) * 10.0, // 7.999999999999999
+            2.999,
+            -0.995,
+            3.000_000_000_1,
+        ];
+        let num = numeric_from_reals(&values);
+        assert_eq!(num.as_slice_i32().unwrap(), &[8, 3, -1, 3]);
+    }
+
+    #[test]
+    fn f64_to_i32_rejects_r_na_integer_value() {
+        let num = numeric_from_reals(&[i32::MIN as f64]);
+        assert!(num.as_slice_i32().is_err());
+    }
+
+    #[test]
+    fn f64_to_usize_rounds_integer_ish_values() {
+        let values = [2.999, 10.000_000_000_1];
+        let num = numeric_from_reals(&values);
+        let got: Vec<usize> = num
+            .iter_usize()
+            .map(|r| r.expect("usize conversion"))
+            .collect();
+        assert_eq!(got, vec![3_usize, 10_usize]);
     }
 }
