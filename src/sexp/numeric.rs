@@ -567,44 +567,47 @@ impl TryFrom<Sexp> for NumericScalar {
     }
 }
 
-#[cfg(test)]
+#[cfg(feature = "savvy-test")]
 mod try_cast_tests {
     use crate::OwnedRealSexp;
 
     use super::NumericSexp;
 
-    fn numeric_from_reals(values: &[f64]) -> NumericSexp {
-        let owned = OwnedRealSexp::try_from_slice(values).unwrap();
-        owned.as_read_only().try_into().unwrap()
+    fn numeric_from_reals(values: &[f64]) -> crate::Result<NumericSexp> {
+        let owned = OwnedRealSexp::try_from_slice(values)?;
+        owned.as_read_only().try_into()
     }
 
     /// Regression for https://github.com/yutannihilation/savvy/issues/482
     #[test]
-    fn f64_to_i32_rounds_integer_ish_values() {
+    fn f64_to_i32_rounds_integer_ish_values() -> crate::Result<()> {
         let values = [
             (0.1 + 0.7) * 10.0, // 7.999999999999999
             2.999,
             -0.995,
             3.000_000_000_1,
         ];
-        let num = numeric_from_reals(&values);
-        assert_eq!(num.as_slice_i32().unwrap(), &[8, 3, -1, 3]);
+        let num = numeric_from_reals(&values)?;
+        assert_eq!(num.as_slice_i32()?, &[8, 3, -1, 3]);
+        Ok(())
     }
 
     #[test]
-    fn f64_to_i32_rejects_r_na_integer_value() {
-        let num = numeric_from_reals(&[i32::MIN as f64]);
+    fn f64_to_i32_rejects_r_na_integer_value() -> crate::Result<()> {
+        let num = numeric_from_reals(&[i32::MIN as f64])?;
         assert!(num.as_slice_i32().is_err());
+        Ok(())
     }
 
     #[test]
-    fn f64_to_usize_rounds_integer_ish_values() {
+    fn f64_to_usize_rounds_integer_ish_values() -> crate::Result<()> {
         let values = [2.999, 10.000_000_000_1];
-        let num = numeric_from_reals(&values);
+        let num = numeric_from_reals(&values)?;
         let got: Vec<usize> = num
             .iter_usize()
             .map(|r| r.expect("usize conversion"))
             .collect();
         assert_eq!(got, vec![3_usize, 10_usize]);
+        Ok(())
     }
 }
