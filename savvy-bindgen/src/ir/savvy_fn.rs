@@ -4,7 +4,7 @@ use syn::{
     ext::IdentExt, parse_quote, Attribute, FnArg::Typed, Pat::Ident, PatType, Signature, Stmt,
 };
 
-use crate::utils::extract_docs;
+use crate::utils::{extract_docs, is_savvy_attr};
 
 #[derive(Clone, PartialEq)]
 enum SavvyInputTypeCategory {
@@ -396,9 +396,7 @@ impl SavvyFn {
 
         let mut attrs = attrs.to_vec();
         // Remove #[savvy] and #[savvy_init]
-        attrs.retain(|attr| {
-            !(attr == &parse_quote!(#[savvy]) || attr == &parse_quote!(#[savvy_init]))
-        });
+        attrs.retain(|attr| !is_savvy_attr(attr, "savvy") && !is_savvy_attr(attr, "savvy_init"));
 
         // Extract doc comments
         let docs = extract_docs(attrs.as_slice());

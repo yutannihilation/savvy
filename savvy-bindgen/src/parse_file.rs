@@ -5,18 +5,18 @@ use quote::format_ident;
 use syn::{ext::IdentExt, parse_quote};
 
 use crate::{
-    extract_docs, ir::ParsedTestCase, utils::add_indent, ParsedResult, SavvyEnum, SavvyFn,
-    SavvyImpl, SavvyStruct,
+    extract_docs,
+    ir::ParsedTestCase,
+    utils::{add_indent, is_savvy_attr},
+    ParsedResult, SavvyEnum, SavvyFn, SavvyImpl, SavvyStruct,
 };
 
 fn is_savvified(attrs: &[syn::Attribute]) -> bool {
-    attrs.iter().any(|attr| attr == &parse_quote!(#[savvy]))
+    attrs.iter().any(|attr| is_savvy_attr(attr, "savvy"))
 }
 
 fn is_savvified_init(attrs: &[syn::Attribute]) -> bool {
-    attrs
-        .iter()
-        .any(|attr| attr == &parse_quote!(#[savvy_init]))
+    attrs.iter().any(|attr| is_savvy_attr(attr, "savvy_init"))
 }
 
 pub fn read_file(path: &Path) -> String {

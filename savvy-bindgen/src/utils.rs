@@ -1,3 +1,15 @@
+/// Recognize bare markers and their canonical, optionally absolute crate paths.
+pub(crate) fn is_savvy_attr(attr: &syn::Attribute, name: &str) -> bool {
+    let syn::Meta::Path(path) = &attr.meta else {
+        return false;
+    };
+    matches!(attr.style, syn::AttrStyle::Outer)
+        && (path.is_ident(name)
+            || (path.segments.len() == 2
+                && path.segments[0].ident == "savvy"
+                && path.segments[1].ident == name))
+}
+
 pub fn extract_docs(attrs: &[syn::Attribute]) -> Vec<String> {
     attrs
         .iter()

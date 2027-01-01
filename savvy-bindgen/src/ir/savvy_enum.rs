@@ -1,6 +1,6 @@
 use syn::{parse_quote, ItemEnum, ItemImpl};
 
-use crate::extract_docs;
+use crate::utils::{extract_docs, is_savvy_attr};
 
 #[derive(Clone)]
 pub struct SavvyEnum {
@@ -18,7 +18,7 @@ impl SavvyEnum {
     pub fn new(orig: &syn::ItemEnum) -> syn::Result<Self> {
         let mut attrs = orig.attrs.clone();
         // Remove #[savvy]
-        attrs.retain(|attr| attr != &parse_quote!(#[savvy]));
+        attrs.retain(|attr| !is_savvy_attr(attr, "savvy"));
         // Extract doc comments
         let docs = extract_docs(attrs.as_slice());
 

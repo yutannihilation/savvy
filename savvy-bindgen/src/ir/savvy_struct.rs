@@ -1,6 +1,6 @@
 use syn::{parse_quote, spanned::Spanned};
 
-use crate::extract_docs;
+use crate::utils::{extract_docs, is_savvy_attr};
 
 pub struct SavvyStruct {
     /// Doc comments
@@ -22,7 +22,7 @@ impl SavvyStruct {
 
         let mut attrs = orig.attrs.clone();
         // Remove #[savvy]
-        attrs.retain(|attr| attr != &parse_quote!(#[savvy]));
+        attrs.retain(|attr| !is_savvy_attr(attr, "savvy"));
         // Extract doc comments
         let docs = extract_docs(attrs.as_slice());
         let ty = orig.ident.clone();
