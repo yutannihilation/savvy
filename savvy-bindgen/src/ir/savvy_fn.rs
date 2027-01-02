@@ -50,10 +50,7 @@ impl SavvyInputType {
                         })
                     }
                 } else {
-                    Err(syn::Error::new_spanned(
-                        ty.clone(),
-                        "Unexpected type specification: {:?}",
-                    ))
+                    Err(syn::Error::new_spanned(ty, "Unexpected type specification"))
                 }
             }
 
@@ -152,10 +149,7 @@ impl SavvyInputType {
                 };
 
                 if &type_ident != "DllInfo" {
-                    return Err(syn::Error::new_spanned(
-                        ty.clone(),
-                        "Unexpected type specification: {:?}",
-                    ));
+                    return Err(syn::Error::new_spanned(ty, "Unexpected type specification"));
                 }
 
                 if !matches!(mutability, syn::PointerMutability::Mut(_)) {
@@ -173,10 +167,7 @@ impl SavvyInputType {
                 })
             }
 
-            _ => Err(syn::Error::new_spanned(
-                ty.clone(),
-                "Unexpected type specification: {:?}",
-            )),
+            _ => Err(syn::Error::new_spanned(ty, "Unexpected type specification")),
         }
     }
 

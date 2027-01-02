@@ -95,38 +95,80 @@ error: Return type must be either (), savvy::Sexp, or a user-defined type.
 75 | fn wrong_return_type5() -> savvy::Result<f64> {
    |                                          ^^^
 
-error: #[savvy] macro doesn't support lifetime
-  --> tests/cases/simple_cases.rs:81:12
+error: #[savvy] macro doesn't support generic parameters
+  --> tests/cases/simple_cases.rs:81:11
    |
 81 | struct Foo<'a>(External::Bar<'a>);
-   |            ^^
+   |           ^^^^
+
+error: #[savvy] macro doesn't support generic parameters
+  --> tests/cases/simple_cases.rs:84:11
+   |
+84 | struct Bar<T>(T);
+   |           ^^^
+
+error: #[savvy] macro doesn't support generic parameters
+  --> tests/cases/simple_cases.rs:87:11
+   |
+87 | struct Baz<const N: usize>([i32; N]);
+   |           ^^^^^^^^^^^^^^^^
+
+error: #[savvy] macro doesn't support generic parameters
+  --> tests/cases/simple_cases.rs:90:17
+   |
+90 | enum GenericEnum<T> {
+   |                 ^^^
 
 error: savvy only supports a fieldless enum
-  --> tests/cases/simple_cases.rs:86:6
+  --> tests/cases/simple_cases.rs:98:6
    |
-86 |     A(i32),
+98 |     A(i32),
    |      ^^^^^
 
 error: savvy doesn't support an enum with discreminant
-  --> tests/cases/simple_cases.rs:94:9
-   |
-94 |     B = 100,
-   |         ^^^
-
-error: DllInfo must be `*mut DllInfo`
-  --> tests/cases/simple_cases.rs:98:23
-   |
-98 | fn init_wrong_type(x: DllInfo) -> savvy::Result<()> {
-   |                       ^^^^^^^
-
-error: DllInfo must be `*mut DllInfo`
-   --> tests/cases/simple_cases.rs:103:24
+   --> tests/cases/simple_cases.rs:106:9
     |
-103 | fn init_wrong_type2(x: *const DllInfo) -> savvy::Result<()> {
+106 |     B = 100,
+    |         ^^^
+
+error: Unexpected type specification
+   --> tests/cases/simple_cases.rs:111:28
+    |
+111 | fn wrong_type_ref_slice(x: &[i32]) -> savvy::Result<()> {
+    |                            ^^^^^^
+
+error: Unexpected type specification
+   --> tests/cases/simple_cases.rs:116:22
+    |
+116 | fn wrong_type_ptr(x: *mut i32) -> savvy::Result<()> {
+    |                      ^^^^^^^^
+
+error: Unexpected type specification
+   --> tests/cases/simple_cases.rs:121:24
+    |
+121 | fn wrong_type_tuple(x: (i32, i32)) -> savvy::Result<()> {
+    |                        ^^^^^^^^^^
+
+error: #[savvy] macro only accepts `fn`, `struct`, `enum`, or `impl`
+   --> tests/cases/simple_cases.rs:127:1
+    |
+127 | const FOO: i32 = 1;
+    | ^^^^^
+
+error: DllInfo must be `*mut DllInfo`
+   --> tests/cases/simple_cases.rs:130:23
+    |
+130 | fn init_wrong_type(x: DllInfo) -> savvy::Result<()> {
+    |                       ^^^^^^^
+
+error: DllInfo must be `*mut DllInfo`
+   --> tests/cases/simple_cases.rs:135:24
+    |
+135 | fn init_wrong_type2(x: *const DllInfo) -> savvy::Result<()> {
     |                        ^^^^^^^^^^^^^^
 
 error: #[savvy_init] can be used only on a function that takes `*mut DllInfo`
-   --> tests/cases/simple_cases.rs:108:41
+   --> tests/cases/simple_cases.rs:140:41
     |
-108 | fn init_wrong_type3(x: *mut DllInfo, y: i32) -> savvy::Result<()> {
+140 | fn init_wrong_type3(x: *mut DllInfo, y: i32) -> savvy::Result<()> {
     |                                         ^^^
