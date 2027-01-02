@@ -15,6 +15,12 @@ test_that("the same object cannot be passed twice if it's mutated or consumed", 
 
   # x is neither modified nor consumed by the calls above
   expect_equal(x$len(), 3L)
+
+  # T and T
+  v <- Value$new(1L)
+  expect_error(v$pair(v), msg)
+  expect_error(new_value_pair(v, v), msg)
+  expect_equal(v$get(), 1L)
 })
 
 test_that("passing objects is not rejected when it's safe", {

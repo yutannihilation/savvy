@@ -140,12 +140,16 @@ mod tests {
     use prettyplease::unparse;
     use syn::parse_quote;
 
+    fn format_lines(item_fn: &syn::ItemFn) -> Vec<String> {
+        let formatted = unparse(&parse_quote!(#item_fn));
+        formatted.lines().map(|l| l.to_string()).collect()
+    }
+
     fn assert_snapshot_inner(orig: syn::ItemFn) {
         let result = SavvyFn::from_fn(&orig, false)
             .expect("Failed to parse a function")
             .generate_inner_fn();
-        let formatted = unparse(&parse_quote!(#result));
-        let lines = formatted.lines().collect::<Vec<&str>>();
+        let lines = format_lines(&result);
         insta::assert_yaml_snapshot!(lines);
     }
 
@@ -188,8 +192,7 @@ mod tests {
     fn assert_snapshot_inner_impl(orig: &syn::ItemImpl) {
         for item_fn in SavvyImpl::new(orig).expect("Failed to parse an impl").fns {
             let result = item_fn.generate_inner_fn();
-            let formatted = unparse(&parse_quote!(#result));
-            let lines = formatted.lines().collect::<Vec<&str>>();
+            let lines = format_lines(&result);
             insta::assert_yaml_snapshot!(lines);
         }
     }
@@ -227,8 +230,7 @@ mod tests {
         let result = SavvyFn::from_fn(&orig, false)
             .expect("Failed to parse an impl")
             .generate_ffi_fn();
-        let formatted = unparse(&parse_quote!(#result));
-        let lines = formatted.lines().collect::<Vec<&str>>();
+        let lines = format_lines(&result);
         insta::assert_yaml_snapshot!(lines);
     }
 
@@ -260,8 +262,7 @@ mod tests {
     fn assert_snapshot_ffi_impl(orig: &syn::ItemImpl) {
         for item_fn in SavvyImpl::new(orig).expect("Failed to parse an impl").fns {
             let result = item_fn.generate_ffi_fn();
-            let formatted = unparse(&parse_quote!(#result));
-            let lines = formatted.lines().collect::<Vec<&str>>();
+            let lines = format_lines(&result);
             insta::assert_yaml_snapshot!(lines);
         }
     }

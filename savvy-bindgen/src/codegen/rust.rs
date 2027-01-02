@@ -47,7 +47,6 @@ impl SavvyFn {
             .map(|arg| arg.to_rust_type_inner())
             .collect();
 
-        let alias_checks = self.generate_alias_checks();
         let stmts_additional = &self.stmts_additional;
         let attrs = &self.attrs;
 
@@ -58,7 +57,6 @@ impl SavvyFn {
             SavvyFnType::BareFunction | SavvyFnType::InitFunction => parse_quote!(
                 #(#attrs)*
                 unsafe fn #fn_name_inner( #(#args_pat: #args_ty),* ) #ret_ty {
-                    #(#alias_checks)*
                     #(#stmts_additional)*
                     #fn_name_orig(#(#args_pat),*)
                 }
@@ -78,7 +76,6 @@ impl SavvyFn {
                     #(#attrs)*
                     #[allow(non_snake_case)]
                     unsafe fn #fn_name_inner(self__: savvy::ffi::SEXP, #(#args_pat: #args_ty),* ) #ret_ty {
-                        #(#alias_checks)*
                         let self__ = <&#mut_token #ty>::try_from(savvy::Sexp(self__))?;
                         #(#stmts_additional)*
 
@@ -96,7 +93,6 @@ impl SavvyFn {
                     #(#attrs)*
                     #[allow(non_snake_case)]
                     unsafe fn #fn_name_inner(self__: savvy::ffi::SEXP, #(#args_pat: #args_ty),* ) #ret_ty {
-                        #(#alias_checks)*
                         let self__ = <#ty>::try_from(savvy::Sexp(self__))?;
                         #(#stmts_additional)*
 
@@ -111,7 +107,6 @@ impl SavvyFn {
                     #(#attrs)*
                     #[allow(non_snake_case)]
                     unsafe fn #fn_name_inner(#(#args_pat: #args_ty),* ) #ret_ty {
-                        #(#alias_checks)*
                         #(#stmts_additional)*
 
                         #ty::#fn_name_orig(#(#args_pat),*)
@@ -119,6 +114,10 @@ impl SavvyFn {
                 )
             }
         };
+
+        // This must come before any argument (including `self__`) is converted
+        // to a reference or an owned value.
+        out.block.stmts.splice(0..0, self.generate_alias_checks());
 
         // If the original return type is not wrapped with Result, it needs to be wrapped with Ok()
 
