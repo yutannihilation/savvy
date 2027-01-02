@@ -295,10 +295,7 @@ pub fn register_altinteger_class<T: AltInteger>(
         let sum: f64 = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
             let mut result = 0.0;
             let slice = unsafe {
-                std::slice::from_raw_parts(
-                    INTEGER(materialized) as *mut i32,
-                    Rf_xlength(materialized) as _,
-                )
+                std::slice::from_raw_parts(INTEGER(materialized), Rf_xlength(materialized) as _)
             };
             for &x in slice {
                 if x.is_na() {
@@ -341,8 +338,7 @@ pub fn register_altinteger_class<T: AltInteger>(
 
         let result = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
             let mut result = f64::INFINITY;
-            let slice =
-                unsafe { std::slice::from_raw_parts(INTEGER(materialized) as *mut i32, len as _) };
+            let slice = unsafe { std::slice::from_raw_parts(INTEGER(materialized), len as _) };
             for &x in slice {
                 if x.is_na() {
                     if na_rm {
@@ -385,8 +381,7 @@ pub fn register_altinteger_class<T: AltInteger>(
 
         let result = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
             let mut result = f64::NEG_INFINITY;
-            let slice =
-                unsafe { std::slice::from_raw_parts(INTEGER(materialized) as *mut i32, len as _) };
+            let slice = unsafe { std::slice::from_raw_parts(INTEGER(materialized), len as _) };
             for &x in slice {
                 if x.is_na() {
                     if na_rm {

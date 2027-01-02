@@ -474,11 +474,11 @@ impl IndexMut<usize> for OwnedIntegerSexp {
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use super::OwnedIntegerSexp;
-    use crate::NotAvailableValue;
-
     #[test]
     fn test_integer() -> crate::Result<()> {
+        use super::OwnedIntegerSexp;
+        use crate::NotAvailableValue;
+
         let mut x = OwnedIntegerSexp::new(3)?;
         assert_eq!(x.as_slice(), &[0, 0, 0]);
 

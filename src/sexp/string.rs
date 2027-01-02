@@ -318,6 +318,9 @@ where
     }
 }
 
+// Converting `&str` to an R character scalar wraps the string rather than
+// parsing it, so `TryFrom<&str>` is intentional here.
+#[allow(unknown_lints, clippy::try_from_instead_of_from_str)]
 impl TryFrom<&str> for OwnedStringSexp {
     type Error = crate::error::Error;
 
@@ -348,6 +351,7 @@ impl From<OwnedStringSexp> for crate::error::Result<Sexp> {
 
 macro_rules! impl_try_from_rust_strings {
     ($ty: ty) => {
+        #[allow(unknown_lints, clippy::try_from_instead_of_from_str)]
         impl TryFrom<$ty> for Sexp {
             type Error = crate::error::Error;
 

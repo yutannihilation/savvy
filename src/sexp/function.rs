@@ -166,10 +166,10 @@ impl From<FunctionSexp> for crate::error::Result<Sexp> {
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use crate::{eval_parse_text, FunctionArgs, FunctionSexp, ListSexp, Sexp};
-
     #[test]
     fn test_function_args() -> crate::Result<()> {
+        use crate::{eval_parse_text, FunctionArgs, FunctionSexp, ListSexp, Sexp};
+
         let list_eval = eval_parse_text("base::list")?;
         let list_fn = FunctionSexp::try_from(Sexp(list_eval.inner()))?;
 

@@ -23,18 +23,12 @@ where
             F: FnOnce() -> SEXP + Copy,
         {
             unsafe {
-                let data = data as *const ();
                 let f: &F = &*(data as *const F);
                 f()
             }
         }
 
-        let do_call_ptr = std::mem::transmute::<
-            *const (),
-            Option<unsafe extern "C" fn(*mut c_void) -> SEXP>,
-        >(do_call::<F> as *const ());
-        let actual_fn_ptr = std::mem::transmute::<*const F, *mut c_void>(&f as *const F);
-        let res: SEXP = unwind_protect_impl(do_call_ptr, actual_fn_ptr);
+        let res: SEXP = unwind_protect_impl(Some(do_call::<F>), &f as *const F as *mut c_void);
 
         if (res as usize & 1) == 1 {
             return Err(crate::error::Error::Aborted(res));

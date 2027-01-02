@@ -85,16 +85,15 @@ pub fn assert_eq_r_code<T1: Into<Sexp>, T2: AsRef<str>>(actual: T1, expected: T2
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use crate::{IntegerSexp, RealSexp};
-
-    use super::eval_parse_text;
-
-    fn assert_invalid_r_code(code: &str) {
-        assert!(eval_parse_text(code).is_err());
-    }
-
     #[test]
     fn test_eval() -> crate::Result<()> {
+        use super::eval_parse_text;
+        use crate::{IntegerSexp, RealSexp};
+
+        fn assert_invalid_r_code(code: &str) {
+            assert!(eval_parse_text(code).is_err());
+        }
+
         let parse_int = eval_parse_text("1L")?;
         let x = crate::Sexp(parse_int.inner());
         assert!(x.is_integer());

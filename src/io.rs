@@ -84,10 +84,10 @@ impl std::io::Write for RStderr {
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use crate::io::r_warn;
-
     #[test]
     fn test_r_warn_nul() -> crate::Result<()> {
+        use crate::io::r_warn;
+
         assert!(r_warn("foo\0bar").is_err());
 
         Ok(())
