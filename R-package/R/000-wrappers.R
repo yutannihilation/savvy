@@ -195,6 +195,16 @@ NULL
 }
 
 
+`filter_logical_false` <- function(`x`) {
+  .Call(savvy_filter_logical_false__impl, `x`)
+}
+
+
+`filter_raw_odd` <- function(`x`) {
+  .Call(savvy_filter_raw_odd__impl, `x`)
+}
+
+
 `filter_real_negative` <- function(`x`) {
   .Call(savvy_filter_real_negative__impl, `x`)
 }

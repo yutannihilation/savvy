@@ -28,6 +28,8 @@ SEXP savvy_external_person_new__ffi(void);
 SEXP savvy_filter_complex_without_im__ffi(SEXP c_arg__x);
 SEXP savvy_filter_integer_odd__ffi(SEXP c_arg__x);
 SEXP savvy_filter_logical_duplicates__ffi(SEXP c_arg__x);
+SEXP savvy_filter_logical_false__ffi(SEXP c_arg__x);
+SEXP savvy_filter_raw_odd__ffi(SEXP c_arg__x);
 SEXP savvy_filter_real_negative__ffi(SEXP c_arg__x);
 SEXP savvy_filter_string_ascii__ffi(SEXP c_arg__x);
 SEXP savvy_first_complex__ffi(SEXP c_arg__x);

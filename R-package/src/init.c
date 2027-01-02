@@ -189,6 +189,16 @@ SEXP savvy_filter_logical_duplicates__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_filter_logical_false__impl(SEXP c_arg__x) {
+    SEXP res = savvy_filter_logical_false__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_filter_raw_odd__impl(SEXP c_arg__x) {
+    SEXP res = savvy_filter_raw_odd__ffi(c_arg__x);
+    return handle_result(res);
+}
+
 SEXP savvy_filter_real_negative__impl(SEXP c_arg__x) {
     SEXP res = savvy_filter_real_negative__ffi(c_arg__x);
     return handle_result(res);
@@ -977,6 +987,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_filter_complex_without_im__impl", (DL_FUNC) &savvy_filter_complex_without_im__impl, 1},
     {"savvy_filter_integer_odd__impl", (DL_FUNC) &savvy_filter_integer_odd__impl, 1},
     {"savvy_filter_logical_duplicates__impl", (DL_FUNC) &savvy_filter_logical_duplicates__impl, 1},
+    {"savvy_filter_logical_false__impl", (DL_FUNC) &savvy_filter_logical_false__impl, 1},
+    {"savvy_filter_raw_odd__impl", (DL_FUNC) &savvy_filter_raw_odd__impl, 1},
     {"savvy_filter_real_negative__impl", (DL_FUNC) &savvy_filter_real_negative__impl, 1},
     {"savvy_filter_string_ascii__impl", (DL_FUNC) &savvy_filter_string_ascii__impl, 1},
     {"savvy_first_complex__impl", (DL_FUNC) &savvy_first_complex__impl, 1},
