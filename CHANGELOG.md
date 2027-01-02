@@ -29,6 +29,7 @@
 - `Owned*Sexp::try_from_iter()` now returns an empty vector instead of a length-1 vector of uninitialized memory or crashing when an iterator with an upper `size_hint()` yields no elements (#481).
 - Doc examples containing Rust attributes (e.g., `#[derive(Debug)]`) no longer break `savvy-cli update`, `savvy-cli test`, or `savvy-cli extract-tests`; doctest `#` line hiding now follows rustdoc's rules (`#`, `# `, and `##` escaping) (#486).
 - `#[savvy]` functions now compile when an argument has the same name as the function itself, `self__`, or internal identifiers used in generated Rust wrappers such as `savvy_<fn>_inner` (#80).
+- ALTREP methods now cleanly raise an R error when the underlying external pointer is null (e.g., after `try_from_altrep()` consumes it) or when a Rust panic occurs inside an ALTREP trait method, instead of aborting, segfaulting, or returning bogus fallback values (#221).
 
 ### Minor improvements
 

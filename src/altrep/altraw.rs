@@ -1,18 +1,11 @@
-use std::{
-    ffi::CString,
-    os::raw::{c_int, c_void},
-};
+use std::marker::PhantomData;
 
 use savvy_ffi::{
-    altrep::{
-        R_altrep_data2, R_make_altraw_class, R_set_altraw_Elt_method, R_set_altrep_Coerce_method,
-        R_set_altrep_Duplicate_method, R_set_altrep_Inspect_method, R_set_altrep_Length_method,
-        R_set_altrep_data2, R_set_altvec_Dataptr_method, R_set_altvec_Dataptr_or_null_method,
-    },
-    R_NilValue, R_xlen_t, Rboolean, Rboolean_FALSE, Rboolean_TRUE, Rf_coerceVector, Rf_duplicate,
-    Rf_protect, Rf_unprotect, Rf_xlength, RAW, RAWSXP, RAW_ELT, SEXP, SEXPTYPE,
+    altrep::{R_make_altraw_class, R_set_altrep_data2},
+    R_NilValue, R_xlen_t, RAWSXP, SEXP,
 };
 
+use super::{altrep_out_result, define_altrep_common, AltrepVTable};
 use crate::{IntoExtPtrSexp, RawSexp};
 
 pub trait AltRaw: Sized + IntoExtPtrSexp {
@@ -41,7 +34,7 @@ pub trait AltRaw: Sized + IntoExtPtrSexp {
         }
 
         for (i, v) in new.iter_mut().enumerate() {
-            *v = self.elt(i + offset) as _;
+            *v = self.elt(i + offset);
         }
     }
 
@@ -81,136 +74,40 @@ pub trait AltRaw: Sized + IntoExtPtrSexp {
     }
 }
 
+define_altrep_common!(AltRaw, RAWSXP, RAW);
+
+unsafe extern "C" fn altraw_elt<T: AltRaw>(mut x: SEXP, i: R_xlen_t, out: *mut u8) -> SEXP {
+    crate::log::trace!("RAW_ELT({}, {i}) is called", T::CLASS_NAME);
+
+    altrep_out_result(out, || {
+        let self_ = super::extract_mut_from_altrep::<T>(&mut x)?;
+        Ok(self_.elt(i as _))
+    })
+}
+
+struct VTableHolder<T>(PhantomData<T>);
+
+impl<T: AltRaw> VTableHolder<T> {
+    const VTABLE: AltrepVTable = AltrepVTable {
+        elt_raw: Some(altraw_elt::<T>),
+        ..AltrepVTable::new(
+            altrep_length::<T>,
+            altrep_inspect::<T>,
+            altrep_materialize::<T>,
+        )
+    };
+}
+
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub fn register_altraw_class<T: AltRaw>(
     dll_info: *mut crate::ffi::DllInfo,
 ) -> crate::error::Result<()> {
-    let class_name = CString::new(T::CLASS_NAME).unwrap_or_default();
-    let package_name = CString::new(T::PACKAGE_NAME).unwrap_or_default();
-    let class_t =
-        unsafe { R_make_altraw_class(class_name.as_ptr(), package_name.as_ptr(), dll_info) };
-
-    #[allow(clippy::mut_from_ref)]
-    #[inline]
-    fn get_materialized_sexp<T: AltRaw>(x: &mut SEXP, allow_allocate: bool) -> Option<SEXP> {
-        let data = unsafe { R_altrep_data2(*x) };
-        if unsafe { data != R_NilValue } {
-            return Some(data);
-        }
-
-        // If the allocation is unpreferable, give up here.
-        if !allow_allocate {
-            return None;
-        }
-
-        let self_: &mut T = match super::extract_mut_from_altrep(x) {
-            Ok(self_) => self_,
-            Err(_) => return None,
-        };
-
-        let len = self_.length();
-
-        let new = crate::alloc_vector(RAWSXP, len).unwrap();
-        unsafe { Rf_protect(new) };
-
-        self_.copy_to(unsafe { std::slice::from_raw_parts_mut(RAW(new), len) }, 0);
-
-        crate::log::debug!("A {} object is materialized", T::CLASS_NAME);
-
-        // Cache the materialized data in data2.
-        unsafe { R_set_altrep_data2(*x, new) };
-
-        // new doesn't need protection because it's used as long as this ALTREP exists.
-        unsafe { Rf_unprotect(1) };
-
-        Some(new)
-    }
-
-    unsafe extern "C" fn altrep_duplicate<T: AltRaw>(mut x: SEXP, _deep_copy: Rboolean) -> SEXP {
-        crate::log::trace!("A {} object is duplicated", T::CLASS_NAME);
-
-        let materialized = get_materialized_sexp::<T>(&mut x, true).expect("Must have result");
-        unsafe { Rf_duplicate(materialized) }
-    }
-
-    unsafe extern "C" fn altrep_coerce<T: AltRaw>(mut x: SEXP, sexp_type: SEXPTYPE) -> SEXP {
-        crate::log::trace!("A {} object is coerced", T::CLASS_NAME);
-
-        let materialized = get_materialized_sexp::<T>(&mut x, true).expect("Must have result");
-        unsafe { Rf_coerceVector(materialized, sexp_type) }
-    }
-
-    fn altvec_dataptr_inner<T: AltRaw>(mut x: SEXP, allow_allocate: bool) -> *mut c_void {
-        match get_materialized_sexp::<T>(&mut x, allow_allocate) {
-            Some(materialized) => unsafe { RAW(materialized) as _ },
-            // Returning C NULL (not R NULL!) is the convention
-            None => std::ptr::null_mut(),
-        }
-    }
-
-    unsafe extern "C" fn altvec_dataptr<T: AltRaw>(x: SEXP, _writable: Rboolean) -> *mut c_void {
-        crate::log::trace!("DATAPTR({}) is called", T::CLASS_NAME);
-
-        altvec_dataptr_inner::<T>(x, true)
-    }
-
-    unsafe extern "C" fn altvec_dataptr_or_null<T: AltRaw>(x: SEXP) -> *const c_void {
-        crate::log::trace!("DATAPTR_OR_NULL({}) is called", T::CLASS_NAME);
-
-        altvec_dataptr_inner::<T>(x, false)
-    }
-
-    unsafe extern "C" fn altrep_length<T: AltRaw>(mut x: SEXP) -> R_xlen_t {
-        if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
-            unsafe { Rf_xlength(materialized) }
-        } else {
-            match super::extract_mut_from_altrep::<T>(&mut x) {
-                Ok(self_) => self_.length() as _,
-                Err(_) => 0,
-            }
-        }
-    }
-
-    unsafe extern "C" fn altrep_inspect<T: AltRaw>(
-        mut x: SEXP,
-        _: c_int,
-        _: c_int,
-        _: c_int,
-        _: Option<unsafe extern "C" fn(SEXP, c_int, c_int, c_int)>,
-    ) -> Rboolean {
-        let is_materialized = unsafe { R_altrep_data2(x) != R_NilValue };
-        match super::extract_mut_from_altrep::<T>(&mut x) {
-            Ok(self_) => {
-                self_.inspect(is_materialized);
-                Rboolean_TRUE
-            }
-            Err(_) => Rboolean_FALSE,
-        }
-    }
-
-    unsafe extern "C" fn altraw_elt<T: AltRaw>(mut x: SEXP, i: R_xlen_t) -> u8 {
-        crate::log::trace!("RAW_ELT({}, {i}) is called", T::CLASS_NAME);
-
-        if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
-            unsafe { RAW_ELT(materialized, i) }
-        } else {
-            match super::extract_mut_from_altrep::<T>(&mut x) {
-                Ok(self_) => self_.elt(i as _) as _,
-                Err(_) => 0, // TODO: raw doesn't have NA
-            }
-        }
-    }
-
-    unsafe {
-        R_set_altrep_Length_method(class_t, Some(altrep_length::<T>));
-        R_set_altrep_Inspect_method(class_t, Some(altrep_inspect::<T>));
-        R_set_altrep_Duplicate_method(class_t, Some(altrep_duplicate::<T>));
-        R_set_altrep_Coerce_method(class_t, Some(altrep_coerce::<T>));
-        R_set_altvec_Dataptr_method(class_t, Some(altvec_dataptr::<T>));
-        R_set_altvec_Dataptr_or_null_method(class_t, Some(altvec_dataptr_or_null::<T>));
-        R_set_altraw_Elt_method(class_t, Some(altraw_elt::<T>));
-    }
-
-    super::register_altrep_class(T::CLASS_NAME, class_t)?;
-    Ok(())
+    super::register_altrep_class(
+        T::CLASS_NAME,
+        T::PACKAGE_NAME,
+        dll_info,
+        RAWSXP,
+        R_make_altraw_class,
+        &VTableHolder::<T>::VTABLE,
+    )
 }

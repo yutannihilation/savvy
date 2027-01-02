@@ -69,6 +69,11 @@ SEXP savvy_altint_na_only__impl(void) {
     return handle_result(res);
 }
 
+SEXP savvy_altint_panic__impl(void) {
+    SEXP res = savvy_altint_panic__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_altint_toobig__impl(void) {
     SEXP res = savvy_altint_toobig__ffi();
     return handle_result(res);
@@ -129,8 +134,48 @@ SEXP savvy_call_with_args__impl(SEXP c_arg__fun) {
     return handle_result(res);
 }
 
+SEXP savvy_check_altint_mut__impl(SEXP c_arg__x) {
+    SEXP res = savvy_check_altint_mut__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_check_altint_ref__impl(SEXP c_arg__x) {
+    SEXP res = savvy_check_altint_ref__ffi(c_arg__x);
+    return handle_result(res);
+}
+
 SEXP savvy_conflict_internal_names__impl(SEXP c_arg__orig_hook, SEXP c_arg__result, SEXP c_arg__savvy_conflict_internal_names_inner) {
     SEXP res = savvy_conflict_internal_names__ffi(c_arg__orig_hook, c_arg__result, c_arg__savvy_conflict_internal_names_inner);
+    return handle_result(res);
+}
+
+SEXP savvy_consume_altint__impl(SEXP c_arg__x) {
+    SEXP res = savvy_consume_altint__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_consume_altlist__impl(SEXP c_arg__x) {
+    SEXP res = savvy_consume_altlist__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_consume_altlogical__impl(SEXP c_arg__x) {
+    SEXP res = savvy_consume_altlogical__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_consume_altraw__impl(SEXP c_arg__x) {
+    SEXP res = savvy_consume_altraw__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_consume_altreal__impl(SEXP c_arg__x) {
+    SEXP res = savvy_consume_altreal__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_consume_altstring__impl(SEXP c_arg__x) {
+    SEXP res = savvy_consume_altstring__ffi(c_arg__x);
     return handle_result(res);
 }
 
@@ -1003,6 +1048,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_altint2__impl", (DL_FUNC) &savvy_altint2__impl, 0},
     {"savvy_altint_empty__impl", (DL_FUNC) &savvy_altint_empty__impl, 0},
     {"savvy_altint_na_only__impl", (DL_FUNC) &savvy_altint_na_only__impl, 0},
+    {"savvy_altint_panic__impl", (DL_FUNC) &savvy_altint_panic__impl, 0},
     {"savvy_altint_toobig__impl", (DL_FUNC) &savvy_altint_toobig__impl, 0},
     {"savvy_altlist__impl", (DL_FUNC) &savvy_altlist__impl, 0},
     {"savvy_altlogical__impl", (DL_FUNC) &savvy_altlogical__impl, 0},
@@ -1015,7 +1061,15 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_args__impl", (DL_FUNC) &savvy_args__impl, 1},
     {"savvy_args____impl", (DL_FUNC) &savvy_args____impl, 2},
     {"savvy_call_with_args__impl", (DL_FUNC) &savvy_call_with_args__impl, 1},
+    {"savvy_check_altint_mut__impl", (DL_FUNC) &savvy_check_altint_mut__impl, 1},
+    {"savvy_check_altint_ref__impl", (DL_FUNC) &savvy_check_altint_ref__impl, 1},
     {"savvy_conflict_internal_names__impl", (DL_FUNC) &savvy_conflict_internal_names__impl, 3},
+    {"savvy_consume_altint__impl", (DL_FUNC) &savvy_consume_altint__impl, 1},
+    {"savvy_consume_altlist__impl", (DL_FUNC) &savvy_consume_altlist__impl, 1},
+    {"savvy_consume_altlogical__impl", (DL_FUNC) &savvy_consume_altlogical__impl, 1},
+    {"savvy_consume_altraw__impl", (DL_FUNC) &savvy_consume_altraw__impl, 1},
+    {"savvy_consume_altreal__impl", (DL_FUNC) &savvy_consume_altreal__impl, 1},
+    {"savvy_consume_altstring__impl", (DL_FUNC) &savvy_consume_altstring__impl, 1},
     {"savvy_default_value_enum__impl", (DL_FUNC) &savvy_default_value_enum__impl, 1},
     {"savvy_default_value_scalar__impl", (DL_FUNC) &savvy_default_value_scalar__impl, 1},
     {"savvy_default_value_str__impl", (DL_FUNC) &savvy_default_value_str__impl, 1},

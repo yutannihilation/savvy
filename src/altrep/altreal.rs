@@ -1,20 +1,13 @@
-use std::{
-    ffi::CString,
-    os::raw::{c_int, c_void},
-};
+use std::marker::PhantomData;
 
 use savvy_ffi::{
-    altrep::{
-        R_altrep_data2, R_make_altreal_class, R_set_altreal_Elt_method, R_set_altreal_Max_method,
-        R_set_altreal_Min_method, R_set_altreal_Sum_method, R_set_altrep_Coerce_method,
-        R_set_altrep_Duplicate_method, R_set_altrep_Inspect_method, R_set_altrep_Length_method,
-        R_set_altrep_data2, R_set_altvec_Dataptr_method, R_set_altvec_Dataptr_or_null_method,
-    },
-    R_NaReal, R_NilValue, R_xlen_t, Rboolean, Rboolean_FALSE, Rboolean_TRUE, Rf_ScalarReal,
-    Rf_coerceVector, Rf_duplicate, Rf_protect, Rf_unprotect, Rf_xlength, REAL, REALSXP, REAL_ELT,
-    SEXP, SEXPTYPE,
+    altrep::{R_altrep_data2, R_make_altreal_class, R_set_altrep_data2},
+    R_NilValue, R_xlen_t, Rboolean, Rboolean_TRUE, Rf_xlength, REAL, REALSXP, SEXP,
 };
 
+use super::{
+    altrep_out_result, altrep_sexp_result, define_altrep_common, scalar_real, AltrepVTable,
+};
 use crate::{IntoExtPtrSexp, NotAvailableValue, RealSexp};
 
 pub trait AltReal: Sized + IntoExtPtrSexp {
@@ -150,263 +143,166 @@ pub trait AltReal: Sized + IntoExtPtrSexp {
     }
 }
 
+define_altrep_common!(AltReal, REALSXP, REAL);
+
+unsafe extern "C" fn altreal_elt<T: AltReal>(mut x: SEXP, i: R_xlen_t, out: *mut f64) -> SEXP {
+    crate::log::trace!("REAL_ELT({}, {i}) is called", T::CLASS_NAME);
+
+    altrep_out_result(out, || {
+        let self_ = super::extract_mut_from_altrep::<T>(&mut x)?;
+        Ok(self_.elt(i as _))
+    })
+}
+
+unsafe extern "C" fn altreal_sum<T: AltReal>(mut x: SEXP, na_rm: Rboolean) -> SEXP {
+    crate::log::trace!("ALTREAL_SUM({}) is called", T::CLASS_NAME);
+
+    altrep_sexp_result(|| {
+        let na_rm = na_rm == Rboolean_TRUE;
+
+        let data2 = unsafe { R_altrep_data2(x) };
+        let sum: f64 = if data2 != unsafe { R_NilValue } {
+            let mut result = 0.0;
+            let len = unsafe { Rf_xlength(data2) as usize };
+            if len > 0 {
+                let slice = unsafe { std::slice::from_raw_parts(REAL(data2), len) };
+                for &v in slice {
+                    if v.is_na() {
+                        if na_rm {
+                            continue;
+                        } else {
+                            return scalar_real(f64::na());
+                        }
+                    } else {
+                        result += v;
+                    }
+                }
+            }
+            result
+        } else {
+            let self_ = super::extract_mut_from_altrep::<T>(&mut x)?;
+            match self_.sum(na_rm) {
+                Some(sum) => sum,
+                None => return scalar_real(f64::na()),
+            }
+        };
+
+        scalar_real(sum)
+    })
+}
+
+unsafe extern "C" fn altreal_min<T: AltReal>(mut x: SEXP, na_rm: Rboolean) -> SEXP {
+    crate::log::trace!("ALTREAL_MIN({}) is called", T::CLASS_NAME);
+
+    altrep_sexp_result(|| {
+        let na_rm = na_rm == Rboolean_TRUE;
+
+        let data2 = unsafe { R_altrep_data2(x) };
+        let result = if data2 != unsafe { R_NilValue } {
+            let len = unsafe { Rf_xlength(data2) as usize };
+            // min(numeric()) returns Inf
+            if len == 0 {
+                return scalar_real(f64::INFINITY);
+            }
+            let mut result = f64::INFINITY;
+            let slice = unsafe { std::slice::from_raw_parts(REAL(data2), len) };
+            for &v in slice {
+                if v.is_na() {
+                    if na_rm {
+                        continue;
+                    } else {
+                        return scalar_real(f64::na());
+                    }
+                } else {
+                    result = f64::min(result, v);
+                }
+            }
+            result
+        } else {
+            let self_ = super::extract_mut_from_altrep::<T>(&mut x)?;
+            // min(numeric()) returns Inf
+            if self_.length() == 0 {
+                return scalar_real(f64::INFINITY);
+            }
+            match self_.min(na_rm) {
+                Some(min) => min,
+                None => return scalar_real(f64::na()),
+            }
+        };
+
+        scalar_real(result)
+    })
+}
+
+unsafe extern "C" fn altreal_max<T: AltReal>(mut x: SEXP, na_rm: Rboolean) -> SEXP {
+    crate::log::trace!("ALTREAL_MAX({}) is called", T::CLASS_NAME);
+
+    altrep_sexp_result(|| {
+        let na_rm = na_rm == Rboolean_TRUE;
+
+        let data2 = unsafe { R_altrep_data2(x) };
+        let result = if data2 != unsafe { R_NilValue } {
+            let len = unsafe { Rf_xlength(data2) as usize };
+            // max(numeric()) returns -Inf
+            if len == 0 {
+                return scalar_real(f64::NEG_INFINITY);
+            }
+            let mut result = f64::NEG_INFINITY;
+            let slice = unsafe { std::slice::from_raw_parts(REAL(data2), len) };
+            for &v in slice {
+                if v.is_na() {
+                    if na_rm {
+                        continue;
+                    } else {
+                        return scalar_real(f64::na());
+                    }
+                } else {
+                    result = f64::max(result, v);
+                }
+            }
+            result
+        } else {
+            let self_ = super::extract_mut_from_altrep::<T>(&mut x)?;
+            // max(numeric()) returns -Inf
+            if self_.length() == 0 {
+                return scalar_real(f64::NEG_INFINITY);
+            }
+            match self_.max(na_rm) {
+                Some(max) => max,
+                None => return scalar_real(f64::na()),
+            }
+        };
+
+        scalar_real(result)
+    })
+}
+
+struct VTableHolder<T>(PhantomData<T>);
+
+impl<T: AltReal> VTableHolder<T> {
+    const VTABLE: AltrepVTable = AltrepVTable {
+        elt_real: Some(altreal_elt::<T>),
+        sum: Some(altreal_sum::<T>),
+        min: Some(altreal_min::<T>),
+        max: Some(altreal_max::<T>),
+        ..AltrepVTable::new(
+            altrep_length::<T>,
+            altrep_inspect::<T>,
+            altrep_materialize::<T>,
+        )
+    };
+}
+
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub fn register_altreal_class<T: AltReal>(
     dll_info: *mut crate::ffi::DllInfo,
 ) -> crate::error::Result<()> {
-    let class_name = CString::new(T::CLASS_NAME).unwrap_or_default();
-    let package_name = CString::new(T::PACKAGE_NAME).unwrap_or_default();
-    let class_t =
-        unsafe { R_make_altreal_class(class_name.as_ptr(), package_name.as_ptr(), dll_info) };
-
-    #[allow(clippy::mut_from_ref)]
-    #[inline]
-    fn get_materialized_sexp<T: AltReal>(x: &mut SEXP, allow_allocate: bool) -> Option<SEXP> {
-        let data = unsafe { R_altrep_data2(*x) };
-        if unsafe { data != R_NilValue } {
-            return Some(data);
-        }
-
-        // If the allocation is unpreferable, give up here.
-        if !allow_allocate {
-            return None;
-        }
-
-        let self_: &mut T = match super::extract_mut_from_altrep(x) {
-            Ok(self_) => self_,
-            Err(_) => return None,
-        };
-
-        let len = self_.length();
-
-        let new = crate::alloc_vector(REALSXP, len).unwrap();
-        unsafe { Rf_protect(new) };
-
-        self_.copy_to(unsafe { std::slice::from_raw_parts_mut(REAL(new), len) }, 0);
-
-        crate::log::debug!("A {} object is materialized", T::CLASS_NAME);
-
-        // Cache the materialized data in data2.
-        unsafe { R_set_altrep_data2(*x, new) };
-
-        // new doesn't need protection because it's used as long as this ALTREP exists.
-        unsafe { Rf_unprotect(1) };
-
-        Some(new)
-    }
-
-    unsafe extern "C" fn altrep_duplicate<T: AltReal>(mut x: SEXP, _deep_copy: Rboolean) -> SEXP {
-        crate::log::trace!("A {} object is duplicated", T::CLASS_NAME);
-
-        let materialized = get_materialized_sexp::<T>(&mut x, true).expect("Must have result");
-        unsafe { Rf_duplicate(materialized) }
-    }
-
-    unsafe extern "C" fn altrep_coerce<T: AltReal>(mut x: SEXP, sexp_type: SEXPTYPE) -> SEXP {
-        crate::log::trace!("A {} object is coerced", T::CLASS_NAME);
-
-        let materialized = get_materialized_sexp::<T>(&mut x, true).expect("Must have result");
-        unsafe { Rf_coerceVector(materialized, sexp_type) }
-    }
-
-    fn altvec_dataptr_inner<T: AltReal>(mut x: SEXP, allow_allocate: bool) -> *mut c_void {
-        match get_materialized_sexp::<T>(&mut x, allow_allocate) {
-            Some(materialized) => unsafe { REAL(materialized) as _ },
-            // Returning C NULL (not R NULL!) is the convention
-            None => std::ptr::null_mut(),
-        }
-    }
-
-    unsafe extern "C" fn altvec_dataptr<T: AltReal>(x: SEXP, _writable: Rboolean) -> *mut c_void {
-        crate::log::trace!("DATAPTR({}) is called", T::CLASS_NAME);
-
-        altvec_dataptr_inner::<T>(x, true)
-    }
-
-    unsafe extern "C" fn altvec_dataptr_or_null<T: AltReal>(x: SEXP) -> *const c_void {
-        crate::log::trace!("DATAPTR_OR_NULL({}) is called", T::CLASS_NAME);
-
-        altvec_dataptr_inner::<T>(x, false)
-    }
-
-    unsafe extern "C" fn altrep_length<T: AltReal>(mut x: SEXP) -> R_xlen_t {
-        if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
-            unsafe { Rf_xlength(materialized) }
-        } else {
-            match super::extract_mut_from_altrep::<T>(&mut x) {
-                Ok(self_) => self_.length() as _,
-                Err(_) => 0,
-            }
-        }
-    }
-
-    unsafe extern "C" fn altrep_inspect<T: AltReal>(
-        mut x: SEXP,
-        _: c_int,
-        _: c_int,
-        _: c_int,
-        _: Option<unsafe extern "C" fn(SEXP, c_int, c_int, c_int)>,
-    ) -> Rboolean {
-        let is_materialized = unsafe { R_altrep_data2(x) != R_NilValue };
-        match super::extract_mut_from_altrep::<T>(&mut x) {
-            Ok(self_) => {
-                self_.inspect(is_materialized);
-                Rboolean_TRUE
-            }
-            Err(_) => Rboolean_FALSE,
-        }
-    }
-
-    unsafe extern "C" fn altreal_elt<T: AltReal>(mut x: SEXP, i: R_xlen_t) -> f64 {
-        crate::log::trace!("REAL_ELT({}, {i}) is called", T::CLASS_NAME);
-
-        if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
-            unsafe { REAL_ELT(materialized, i) }
-        } else {
-            match super::extract_mut_from_altrep::<T>(&mut x) {
-                Ok(self_) => self_.elt(i as _) as _,
-                Err(_) => unsafe { R_NaReal },
-            }
-        }
-    }
-
-    unsafe extern "C" fn altreal_sum<T: AltReal>(mut x: SEXP, na_rm: Rboolean) -> SEXP {
-        crate::log::trace!("ALTREAL_SUM({}) is called", T::CLASS_NAME);
-
-        let na_rm = na_rm == Rboolean_TRUE;
-
-        let sum: f64 = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
-            let mut result = 0.0;
-            let slice = unsafe {
-                std::slice::from_raw_parts(REAL(materialized), Rf_xlength(materialized) as _)
-            };
-            for &x in slice {
-                if x.is_na() {
-                    if na_rm {
-                        continue;
-                    } else {
-                        return unsafe { Rf_ScalarReal(f64::na()) };
-                    }
-                } else {
-                    result += x;
-                }
-            }
-            result
-        } else {
-            match super::extract_mut_from_altrep::<T>(&mut x) {
-                Ok(self_) => match self_.sum(na_rm) {
-                    Some(sum) => sum,
-                    None => return unsafe { Rf_ScalarReal(f64::na()) },
-                },
-                Err(_) => {
-                    // TODO: should be error, but there's no way to throw error safely from here.
-                    return unsafe { Rf_ScalarReal(f64::na()) };
-                }
-            }
-        };
-
-        unsafe { Rf_ScalarReal(sum) }
-    }
-
-    unsafe extern "C" fn altreal_min<T: AltReal>(mut x: SEXP, na_rm: Rboolean) -> SEXP {
-        crate::log::trace!("ALTREAL_MIN({}) is called", T::CLASS_NAME);
-
-        let na_rm = na_rm == Rboolean_TRUE;
-
-        // min(numeric()) returns Inf
-        let len = unsafe { altrep_length::<T>(x) };
-        if len == 0 {
-            return unsafe { Rf_ScalarReal(f64::INFINITY) };
-        }
-
-        let result = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
-            let mut result = f64::INFINITY;
-            let slice = unsafe { std::slice::from_raw_parts(REAL(materialized), len as _) };
-            for &x in slice {
-                if x.is_na() {
-                    if na_rm {
-                        continue;
-                    } else {
-                        return unsafe { Rf_ScalarReal(f64::na()) };
-                    }
-                } else {
-                    result = f64::min(result, x);
-                }
-            }
-            result
-        } else {
-            match super::extract_mut_from_altrep::<T>(&mut x) {
-                Ok(self_) => match self_.min(na_rm) {
-                    Some(min) => min,
-                    None => return unsafe { Rf_ScalarReal(f64::na()) },
-                },
-                Err(_) => {
-                    // TODO: probably this should be error (or panic?),
-                    // but there's no safe way to throw error from here.
-                    return unsafe { Rf_ScalarReal(f64::na()) };
-                }
-            }
-        };
-
-        unsafe { Rf_ScalarReal(result) }
-    }
-
-    unsafe extern "C" fn altreal_max<T: AltReal>(mut x: SEXP, na_rm: Rboolean) -> SEXP {
-        crate::log::trace!("ALTREAL_MAX({}) is called", T::CLASS_NAME);
-
-        let na_rm = na_rm == Rboolean_TRUE;
-
-        // max(numeric()) returns Inf
-        let len = unsafe { altrep_length::<T>(x) };
-        if len == 0 {
-            return unsafe { Rf_ScalarReal(f64::NEG_INFINITY) };
-        }
-
-        let result = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
-            let mut result = f64::NEG_INFINITY;
-            let slice = unsafe { std::slice::from_raw_parts(REAL(materialized), len as _) };
-            for &x in slice {
-                if x.is_na() {
-                    if na_rm {
-                        continue;
-                    } else {
-                        return unsafe { Rf_ScalarReal(f64::na()) };
-                    }
-                } else {
-                    result = f64::max(result, x);
-                }
-            }
-            result
-        } else {
-            match super::extract_mut_from_altrep::<T>(&mut x) {
-                Ok(self_) => match self_.max(na_rm) {
-                    Some(max) => max,
-                    None => return unsafe { Rf_ScalarReal(f64::na()) },
-                },
-                Err(_) => {
-                    // TODO: probably this should be error (or panic?),
-                    // but there's no safe way to throw error from here.
-                    return unsafe { Rf_ScalarReal(f64::na()) };
-                }
-            }
-        };
-
-        unsafe { Rf_ScalarReal(result) }
-    }
-
-    unsafe {
-        R_set_altrep_Length_method(class_t, Some(altrep_length::<T>));
-        R_set_altrep_Inspect_method(class_t, Some(altrep_inspect::<T>));
-        R_set_altrep_Duplicate_method(class_t, Some(altrep_duplicate::<T>));
-        R_set_altrep_Coerce_method(class_t, Some(altrep_coerce::<T>));
-        R_set_altvec_Dataptr_method(class_t, Some(altvec_dataptr::<T>));
-        R_set_altvec_Dataptr_or_null_method(class_t, Some(altvec_dataptr_or_null::<T>));
-        R_set_altreal_Elt_method(class_t, Some(altreal_elt::<T>));
-        R_set_altreal_Sum_method(class_t, Some(altreal_sum::<T>));
-        R_set_altreal_Min_method(class_t, Some(altreal_min::<T>));
-        R_set_altreal_Max_method(class_t, Some(altreal_max::<T>));
-    }
-
-    super::register_altrep_class(T::CLASS_NAME, class_t)?;
-    Ok(())
+    super::register_altrep_class(
+        T::CLASS_NAME,
+        T::PACKAGE_NAME,
+        dll_info,
+        REALSXP,
+        R_make_altreal_class,
+        &VTableHolder::<T>::VTABLE,
+    )
 }
