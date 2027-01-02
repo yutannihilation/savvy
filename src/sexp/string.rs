@@ -187,17 +187,16 @@ impl OwnedStringSexp {
                 let inner = crate::alloc_vector(STRSXP, upper as _)?;
                 let _inner_guard = local_protect(inner);
 
-                let mut last_index = 0;
+                let mut new_len = 0;
                 for (i, v) in iter.enumerate() {
                     // The upper bound of size_hint() is just for optimization
                     // and what we should not trust.
                     assert_len(upper, i)?;
                     unsafe { SET_STRING_ELT(inner, i as _, str_to_charsxp(v.as_ref())?) };
 
-                    last_index = i;
+                    new_len = i + 1;
                 }
 
-                let new_len = last_index + 1;
                 if new_len == upper {
                     // If the length is the same as expected, use it as it is.
                     Self::new_from_raw_sexp(inner, upper)

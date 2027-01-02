@@ -36,15 +36,17 @@ pub(crate) fn create_altrep_instance<T: IntoExtPtrSexp>(
     let sexp = x.into_external_pointer().0;
     let _sexp_guard = local_protect(sexp);
 
-    let catalogue_mutex = ALTREP_CLASS_CATALOGUE.get().ok_or(crate::Error::new(
-        "ALTREP_CLASS_CATALOGUE is not initialized",
-    ))?;
-    let catalogue = catalogue_mutex.lock()?;
-    let class = catalogue
-        .get(class_name)
-        .ok_or(crate::Error::new("Failed to get the ALTREP class"))?;
+    let class = {
+        let catalogue_mutex = ALTREP_CLASS_CATALOGUE.get().ok_or(crate::Error::new(
+            "ALTREP_CLASS_CATALOGUE is not initialized",
+        ))?;
+        let catalogue = catalogue_mutex.lock()?;
+        *catalogue
+            .get(class_name)
+            .ok_or(crate::Error::new("Failed to get the ALTREP class"))?
+    };
 
-    let altrep = unsafe { R_new_altrep(*class, sexp, R_NilValue) };
+    let altrep = unsafe { crate::unwind_protect(|| R_new_altrep(class, sexp, R_NilValue))? };
     let _altrep_guard = local_protect(altrep);
 
     unsafe { MARK_NOT_MUTABLE(altrep) };

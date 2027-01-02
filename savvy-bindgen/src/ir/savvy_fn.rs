@@ -441,7 +441,7 @@ impl SavvyFn {
                     };
 
                     // Add a suffix to avoid conflicts with the function name,
-                    // `self__`, and generated locals (e.g. `orig_hook`).
+                    // `self__`, and generated wrapper names (e.g. `savvy_<fn>_inner`).
                     let mut rust_name = format!("{}__", pat.unraw());
                     while used_rust_idents.contains(&rust_name) {
                         rust_name.push('_');

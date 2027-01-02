@@ -1,4 +1,4 @@
-use std::{fs::File, io::Read, path::Path};
+use std::{borrow::Cow, ffi::OsStr, fs::File, io::Read, path::Path};
 
 use proc_macro2::Span;
 use quote::format_ident;
@@ -6,7 +6,7 @@ use syn::{ext::IdentExt, parse_quote};
 
 use crate::{
     extract_docs,
-    ir::ParsedTestCase,
+    ir::{ChildMod, ChildModKind, ParsedTestCase},
     utils::{add_indent, find_qualified_savvy_attr},
     ParsedResult, SavvyEnum, SavvyFn, SavvyImpl, SavvyParseError, SavvyStruct,
 };
@@ -44,7 +44,20 @@ pub fn read_file(path: &Path) -> String {
     content
 }
 
-pub fn parse_file(path: &Path, mod_path: &[String]) -> ParsedResult {
+fn extract_path_attr(attrs: &[syn::Attribute]) -> Option<String> {
+    attrs.iter().find_map(|attr| match &attr.meta {
+        syn::Meta::NameValue(nv) if nv.path.is_ident("path") => match &nv.value {
+            syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(s),
+                ..
+            }) => Some(s.value()),
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
+pub fn parse_file(path: &Path, mod_path: &[String], is_mod_rs: bool) -> ParsedResult {
     let location = &path.to_string_lossy();
     let file_content = read_file(path);
 
@@ -60,11 +73,17 @@ pub fn parse_file(path: &Path, mod_path: &[String]) -> ParsedResult {
 
     let tests = parse_doctests(&module_level_docs, "module-level doc", location);
 
+    let dir_path = path.parent().expect("Should have a parent dir");
+    let relative = if is_mod_rs {
+        None
+    } else {
+        Some(
+            path.file_stem()
+                .expect("Module file should have a file stem"),
+        )
+    };
+
     let mut result = ParsedResult {
-        base_path: path
-            .parent()
-            .expect("Should have a parent dir")
-            .to_path_buf(),
         bare_fns: Vec::new(),
         impls: Vec::new(),
         structs: Vec::new(),
@@ -78,7 +97,7 @@ pub fn parse_file(path: &Path, mod_path: &[String]) -> ParsedResult {
     match syn::parse_str::<syn::File>(&file_content) {
         Ok(file) => {
             for item in file.items {
-                result.parse_item(&item, location)
+                result.parse_item(&item, location, dir_path, relative)
             }
         }
         Err(e) => {
@@ -111,7 +130,13 @@ impl ParsedResult {
         }
     }
 
-    fn parse_item(&mut self, item: &syn::Item, location: &str) {
+    fn parse_item(
+        &mut self,
+        item: &syn::Item,
+        location: &str,
+        dir_path: &Path,
+        relative: Option<&OsStr>,
+    ) {
         match item {
             syn::Item::Fn(item_fn) => {
                 let label = format!("fn {}", item_fn.sig.ident);
@@ -197,18 +222,53 @@ impl ParsedResult {
                     .iter()
                     .any(|attr| attr == &parse_quote!(#[cfg(feature = "savvy-test")]));
 
+                let mod_name = item_mod.ident.unraw().to_string();
+                let path_attr = extract_path_attr(&item_mod.attrs);
+
                 match (&item_mod.content, is_test_mod) {
                     (None, false) => {
-                        self.child_mods.push(item_mod.ident.unraw().to_string());
+                        let mut next_mod_path = self.mod_path.clone();
+                        next_mod_path.push(mod_name.clone());
+
+                        let kind = match path_attr {
+                            Some(rel_path) => ChildModKind::ExplicitPath(dir_path.join(rel_path)),
+                            None => {
+                                let search_dir = match relative {
+                                    Some(rel) => dir_path.join(rel),
+                                    None => dir_path.to_path_buf(),
+                                };
+                                ChildModKind::Implicit {
+                                    dir: search_dir,
+                                    name: mod_name,
+                                }
+                            }
+                        };
+
+                        self.child_mods.push(ChildMod {
+                            mod_path: next_mod_path,
+                            kind,
+                        });
                     }
                     (None, true) => {}
                     (Some((_, items)), false) => {
-                        items.iter().for_each(|i| self.parse_item(i, location));
+                        let child_dir_path = match path_attr {
+                            Some(rel_path) => dir_path.join(rel_path),
+                            None => match relative {
+                                Some(rel) => dir_path.join(rel).join(&mod_name),
+                                None => dir_path.join(&mod_name),
+                            },
+                        };
+
+                        self.mod_path.push(mod_name);
+                        items
+                            .iter()
+                            .for_each(|i| self.parse_item(i, location, &child_dir_path, None));
+                        self.mod_path.pop();
                     }
                     (Some(_), true) => {
                         let label = self.mod_path.join("::");
                         let mut cur_mod_path = self.mod_path.clone();
-                        cur_mod_path.push(item_mod.ident.unraw().to_string());
+                        cur_mod_path.push(mod_name);
 
                         self.tests.push(transform_test_mod(
                             item_mod,
@@ -332,21 +392,33 @@ fn parse_doctests<T: AsRef<str>>(lines: &[T], label: &str, location: &str) -> Ve
                 line.split_at(spaces).1
             };
 
-            // doctest can use # to the line from the document. But, it still
-            // needs to be evaluated as a complete Rust code.
+            // doctest can use `#` to hide a line from the document while still
+            // compiling it as part of the example, and `##` to escape a literal `#`.
             //
             // cf. https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html#hiding-portions-of-the-example
-            let line = if line.trim_start().starts_with('#') {
-                line.trim_start_matches(|c: char| c.is_whitespace() || c == '#')
-            } else {
-                line
-            };
+            let line = unhide_doctest_line(line);
 
-            code_block.push(line.to_string());
+            code_block.push(line.into_owned());
         }
     }
 
     out
+}
+
+fn unhide_doctest_line(line: &str) -> Cow<'_, str> {
+    let trimmed = line.trim_start();
+    if trimmed.starts_with("##") {
+        // `##` escapes a literal `#`; strip one `#` while preserving any leading whitespace.
+        Cow::Owned(line.replacen("##", "#", 1))
+    } else if trimmed.trim_end() == "#" {
+        // `#` alone (with optional surrounding whitespace) is a hidden empty line.
+        Cow::Borrowed("")
+    } else if let Some(rest) = trimmed.strip_prefix("# ") {
+        // `# ` hides the line from rendered docs, but keeps the code in the test.
+        Cow::Borrowed(rest)
+    } else {
+        Cow::Borrowed(line)
+    }
 }
 
 #[cfg(feature = "use_formatter")]
@@ -533,5 +605,32 @@ fn wrap_with_test_function(
                 Err(_) => Err(savvy::savvy_err!("test failed")),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_doctests_hash_rules() {
+        let lines = [
+            " ```",
+            " #[derive(Debug)]",
+            " struct Foo;",
+            " # let x = 1;",
+            " #",
+            " let s = \"a",
+            " ## b",
+            "   ## c\";",
+            " ```",
+        ];
+
+        let tests = parse_doctests(&lines, "fn example", "src/lib.rs");
+        assert_eq!(tests.len(), 1);
+        assert_eq!(
+            tests[0].orig_code,
+            "#[derive(Debug)]\nstruct Foo;\nlet x = 1;\n\nlet s = \"a\n# b\n  # c\";"
+        );
     }
 }

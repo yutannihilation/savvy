@@ -149,24 +149,11 @@ impl SavvyFn {
         // If a panic unwinds, catch it before the unwinding cross the FFI
         // boundary and throw a usual error, which will be an R error on the C
         // wrapper function's side.
-        #[cfg(panic = "unwind")]
-        {
-            let orig_body = &mut out.block;
-            let new_body: syn::Block = parse_quote!({
-                let orig_hook = std::panic::take_hook();
-                std::panic::set_hook(Box::new(savvy::panic_hook::panic_hook));
-
-                let result = std::panic::catch_unwind(|| #orig_body);
-
-                std::panic::set_hook(orig_hook);
-
-                match result {
-                    Ok(orig_result) => orig_result,
-                    Err(_) => Err(savvy::savvy_err!("panic happened")),
-                }
-            });
-            out.block = Box::new(new_body);
-        }
+        let orig_body = &mut out.block;
+        let new_body: syn::Block = parse_quote!({
+            savvy::panic_hook::catch_unwind(|| #orig_body)
+        });
+        out.block = Box::new(new_body);
 
         out
     }

@@ -210,6 +210,16 @@ NULL
 }
 
 
+`filter_logical_false` <- function(`x`) {
+  .Call(savvy_filter_logical_false__impl, `x`)
+}
+
+
+`filter_raw_odd` <- function(`x`) {
+  .Call(savvy_filter_raw_odd__impl, `x`)
+}
+
+
 `filter_real_negative` <- function(`x`) {
   .Call(savvy_filter_real_negative__impl, `x`)
 }
@@ -256,6 +266,21 @@ NULL
 
 `fun_mod1_1_foo` <- function() {
   invisible(.Call(savvy_fun_mod1_1_foo__impl))
+}
+
+
+`fun_mod4` <- function() {
+  invisible(.Call(savvy_fun_mod4__impl))
+}
+
+
+`fun_mod4_1_foo` <- function() {
+  invisible(.Call(savvy_fun_mod4_1_foo__impl))
+}
+
+
+`fun_mod5` <- function() {
+  invisible(.Call(savvy_fun_mod5__impl))
 }
 
 
@@ -416,6 +441,16 @@ NULL
 }
 
 
+`panic_after_reentrant_call` <- function(`fun`) {
+  invisible(.Call(savvy_panic_after_reentrant_call__impl, `fun`))
+}
+
+
+`panic_on_worker_thread` <- function() {
+  invisible(.Call(savvy_panic_on_worker_thread__impl))
+}
+
+
 `print_altint` <- function(`x`) {
   invisible(.Call(savvy_print_altint__impl, `x`))
 }
@@ -563,6 +598,16 @@ NULL
 #' @param x A raw vector.
 `reverse_bits` <- function(`x`) {
   .Call(savvy_reverse_bits__impl, `x`)
+}
+
+
+`safe_set_dim_mismatch` <- function() {
+  invisible(.Call(savvy_safe_set_dim_mismatch__impl))
+}
+
+
+`safe_set_dim_overflow` <- function() {
+  invisible(.Call(savvy_safe_set_dim_overflow__impl))
 }
 
 

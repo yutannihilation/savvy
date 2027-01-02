@@ -3,16 +3,9 @@ source: savvy-macro/src/lib.rs
 expression: lines
 ---
 - "unsafe fn savvy_args_inner(args__: savvy::ffi::SEXP) -> savvy::Result<savvy::Sexp> {"
-- "    let orig_hook = std::panic::take_hook();"
-- "    std::panic::set_hook(Box::new(savvy::panic_hook::panic_hook));"
-- "    let result = std::panic::catch_unwind(|| {"
+- "    savvy::panic_hook::catch_unwind(|| {"
 - "        let args__ = <ListSexp>::try_from(savvy::Sexp(args__))"
 - "            .map_err(|e| e.with_arg_name(\"args\"))?;"
 - "        args(args__)"
-- "    });"
-- "    std::panic::set_hook(orig_hook);"
-- "    match result {"
-- "        Ok(orig_result) => orig_result,"
-- "        Err(_) => Err(savvy::savvy_err!(\"panic happened\")),"
-- "    }"
+- "    })"
 - "}"
