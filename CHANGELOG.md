@@ -24,6 +24,7 @@
 - `r_println!()` and `r_eprintln!()` without arguments now print a line break instead of nothing, and `savvy_err!()` without arguments is now a compile error (#501).
 - `savvy-cli update` now errors with a fix suggestion when it encounters qualified attributes such as `#[savvy::savvy]` or `#[savvy::savvy_init]` (#487).
 - `savvy-cli` now supports the `foo.rs` + `foo/bar.rs` module layout, inline `mod` blocks with external child modules, and `#[path = "..."]` attributes (#485).
+- The panic hook is now installed once instead of replacing and restoring the global panic hook on every `#[savvy]` call. Panics on background threads (e.g. `rayon` workers) now delegate to the previous panic hook instead of calling R's `REprintf()` off the main thread (#497).
 
 ### Minor improvements
 

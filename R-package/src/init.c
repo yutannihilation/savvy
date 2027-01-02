@@ -409,6 +409,16 @@ SEXP savvy_or_logical__impl(SEXP c_arg__x, SEXP c_arg__y) {
     return handle_result(res);
 }
 
+SEXP savvy_panic_after_reentrant_call__impl(SEXP c_arg__fun) {
+    SEXP res = savvy_panic_after_reentrant_call__ffi(c_arg__fun);
+    return handle_result(res);
+}
+
+SEXP savvy_panic_on_worker_thread__impl(void) {
+    SEXP res = savvy_panic_on_worker_thread__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_print_altint__impl(SEXP c_arg__x) {
     SEXP res = savvy_print_altint__ffi(c_arg__x);
     return handle_result(res);
@@ -1008,6 +1018,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_new_real__impl", (DL_FUNC) &savvy_new_real__impl, 1},
     {"savvy_new_value_pair__impl", (DL_FUNC) &savvy_new_value_pair__impl, 2},
     {"savvy_or_logical__impl", (DL_FUNC) &savvy_or_logical__impl, 2},
+    {"savvy_panic_after_reentrant_call__impl", (DL_FUNC) &savvy_panic_after_reentrant_call__impl, 1},
+    {"savvy_panic_on_worker_thread__impl", (DL_FUNC) &savvy_panic_on_worker_thread__impl, 0},
     {"savvy_print_altint__impl", (DL_FUNC) &savvy_print_altint__impl, 1},
     {"savvy_print_altint_by_weird_way__impl", (DL_FUNC) &savvy_print_altint_by_weird_way__impl, 1},
     {"savvy_print_altlist__impl", (DL_FUNC) &savvy_print_altlist__impl, 1},

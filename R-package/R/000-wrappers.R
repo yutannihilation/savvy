@@ -416,6 +416,16 @@ NULL
 }
 
 
+`panic_after_reentrant_call` <- function(`fun`) {
+  invisible(.Call(savvy_panic_after_reentrant_call__impl, `fun`))
+}
+
+
+`panic_on_worker_thread` <- function() {
+  invisible(.Call(savvy_panic_on_worker_thread__impl))
+}
+
+
 `print_altint` <- function(`x`) {
   invisible(.Call(savvy_print_altint__impl, `x`))
 }
