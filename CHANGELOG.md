@@ -16,6 +16,11 @@
 
 - `&str` now implements `TryFrom<&Sexp>` instead of `TryFrom<Sexp>`. Please replace `<&str>::try_from(x)` with `<&str>::try_from(&x)` (#494).
 
+### Bug fixes
+
+- `r_warn()` now returns an error if the message contains a NUL character, instead of showing an empty warning (#502).
+- `eval_parse_text()` now returns an error if the input contains a NUL character, instead of panicking (#502).
+
 ## [v0.11.1] (2026-12-29)
 
 This release focuses on fixing a CRAN check NOTE on R-devel and Windows build/runtime failures with Rust >= 1.100 and >= 1.101. Because `savvy-cli update` only regenerates the C/R wrapper files and does not modify build templates, existing packages need both an automatic binding update and manual updates to their Windows build files:

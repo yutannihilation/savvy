@@ -44,8 +44,8 @@ impl From<EvalResult> for crate::error::Result<Sexp> {
 /// For simplicity, this function accept only a single line of R code.
 ///
 pub fn eval_parse_text<T: AsRef<str>>(text: T) -> crate::error::Result<EvalResult> {
+    let text_cstr = CString::new(text.as_ref())?;
     unsafe {
-        let text_cstr = CString::new(text.as_ref()).unwrap();
         let eval_result =
             unwind_protect(|| R_ParseEvalString(text_cstr.as_ptr(), savvy_ffi::R_GlobalEnv))?;
         let token = protect::insert_to_preserved_list(eval_result);
@@ -114,6 +114,7 @@ mod test {
         assert_invalid_r_code("foo(");
         assert_invalid_r_code("<- a");
         assert_invalid_r_code("1; 2; 3");
+        assert_invalid_r_code("1\0 + 1");
 
         Ok(())
     }
