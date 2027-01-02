@@ -87,7 +87,8 @@ use std::os::raw::c_char;
 pub use error::{Error, Result};
 pub use sexp::environment::EnvironmentSexp;
 pub use sexp::external_pointer::{
-    get_external_pointer_addr, take_external_pointer_value, ExternalPointerSexp, IntoExtPtrSexp,
+    assert_not_aliased, get_external_pointer_addr, take_external_pointer_value,
+    ExternalPointerSexp, IntoExtPtrSexp,
 };
 pub use sexp::function::{FunctionArgs, FunctionSexp};
 pub use sexp::integer::{IntegerSexp, OwnedIntegerSexp};
@@ -150,30 +151,49 @@ pub fn handle_error(e: crate::error::Error) -> SEXP {
 
 #[macro_export]
 macro_rules! r_print {
-    () => {};
-    ($($arg:tt)*) => { $crate::io::r_print(&format!($($arg)*), false); };
+    () => {{}};
+    ($($arg:tt)*) => {{
+        $crate::io::r_print(&::std::format!($($arg)*), false);
+    }};
 }
 
 #[macro_export]
 macro_rules! r_eprint {
-    () => {};
-    ($($arg:tt)*) => { $crate::io::r_eprint(&format!($($arg)*), false); };
+    () => {{}};
+    ($($arg:tt)*) => {{
+        $crate::io::r_eprint(&::std::format!($($arg)*), false);
+    }};
 }
 
 #[macro_export]
 macro_rules! r_println {
-    () => {};
-    ($($arg:tt)*) => { $crate::io::r_print(&format!($($arg)*), true); };
+    () => {{
+        $crate::io::r_print("", true);
+    }};
+    ($($arg:tt)*) => {{
+        $crate::io::r_print(&::std::format!($($arg)*), true);
+    }};
 }
 
 #[macro_export]
 macro_rules! r_eprintln {
-    () => {};
-    ($($arg:tt)*) => { $crate::io::r_eprint(&format!($($arg)*), true); };
+    () => {{
+        $crate::io::r_eprint("", true);
+    }};
+    ($($arg:tt)*) => {{
+        $crate::io::r_eprint(&::std::format!($($arg)*), true);
+    }};
 }
 
+/// Create an [`Error`] with a formatted message.
+///
+/// ```
+/// let err = savvy::savvy_err!("something went wrong: {}", 42);
+/// assert_eq!(err.to_string(), "something went wrong: 42");
+/// ```
 #[macro_export]
 macro_rules! savvy_err {
-    () => {};
-    ($($arg:tt)*) => { $crate::Error::new(&format!($($arg)*)) };
+    ($($arg:tt)*) => {
+        $crate::Error::GeneralError(::std::format!($($arg)*))
+    };
 }

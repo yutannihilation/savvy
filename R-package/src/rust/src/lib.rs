@@ -1,5 +1,6 @@
 #![allow(unused_variables)]
 
+mod aliased_args;
 mod altrep;
 mod attributes;
 mod complex;
@@ -10,6 +11,7 @@ mod environment;
 mod error_handling;
 mod function;
 mod init_vectors;
+mod io;
 mod missing_values;
 mod multiple_defs;
 mod numeric;

@@ -9,12 +9,12 @@ test_that("scalar functions reject non-scalar values and missing values", {
   expect_error(scalar_input_int(1:10))
   expect_error(scalar_input_real(c(1, 2)))
   expect_error(scalar_input_logical(c(TRUE, FALSE)))
-  expect_error(scalar_input_str(c("foo", "bar")))
+  expect_error(scalar_input_string(c("foo", "bar")))
 
   expect_error(scalar_input_int(NA_integer_))
   expect_error(scalar_input_real(NA_real_))
   expect_error(scalar_input_logical(NA))
-  expect_error(scalar_input_str(NA_character_))
+  expect_error(scalar_input_string(NA_character_))
 })
 
 test_that("function can return scalar value", {

@@ -11,6 +11,7 @@ enum SavvyInputTypeCategory {
     Sexp,
     SexpWrapper,
     PrimitiveType,
+    Str,
     UserDefinedTypeRef, // &T
     UserDefinedType,    // T
     DllInfo,
@@ -35,7 +36,7 @@ impl SavvyInputType {
                     let ty_str = type_path.path.segments.last().unwrap().ident.to_string();
                     if &ty_str == "str" {
                         Ok(Self {
-                            category: SavvyInputTypeCategory::PrimitiveType,
+                            category: SavvyInputTypeCategory::Str,
                             ty_orig: ty.clone(),
                             ty_str: "&str".to_string(),
                             optional: in_option,
@@ -219,6 +220,22 @@ impl SavvyFnArg {
             &self.ty.category,
             SavvyInputTypeCategory::UserDefinedTypeRef | SavvyInputTypeCategory::UserDefinedType
         )
+    }
+
+    /// Returns true if the argument needs exclusive access to the underlying
+    /// object, i.e., `&mut T` or `T` (including `Option<&mut T>` and `Option<T>`).
+    pub(crate) fn is_exclusive(&self) -> bool {
+        match &self.ty.category {
+            SavvyInputTypeCategory::UserDefinedType => true,
+            SavvyInputTypeCategory::UserDefinedTypeRef => matches!(
+                &self.ty.ty_orig,
+                syn::Type::Reference(syn::TypeReference {
+                    mutability: Some(_),
+                    ..
+                })
+            ),
+            _ => false,
+        }
     }
 
     pub fn ty_string(&self) -> String {
@@ -458,6 +475,24 @@ impl SavvyFn {
                             } else {
                                 stmts_additional.push(parse_quote! {
                                     let #pat = savvy::Sexp(#pat);
+                                });
+                            }
+                        }
+
+                        (_, &SavvyInputTypeCategory::Str) => {
+                            let arg_lit = syn::LitStr::new(&pat.unraw().to_string(), Span::call_site());
+                            stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
+                            if ty.optional {
+                                stmts_additional.push(parse_quote! {
+                                    let #pat = if #pat.is_null() {
+                                        None
+                                     } else {
+                                        Some(<#ty_ident>::try_from(&#pat).map_err(|e| e.with_arg_name(#arg_lit))?)
+                                    };
+                                })
+                            } else {
+                                stmts_additional.push(parse_quote! {
+                                    let #pat = <#ty_ident>::try_from(&#pat).map_err(|e| e.with_arg_name(#arg_lit))?;
                                 });
                             }
                         }

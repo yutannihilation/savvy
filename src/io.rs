@@ -36,8 +36,8 @@ pub fn r_eprint(msg: &str, linebreak: bool) {
 /// not ignore the error from `r_warn()`. The error should be propagated to the
 /// R session.
 pub fn r_warn(msg: &str) -> crate::error::Result<()> {
+    let msg = CString::new(msg)?;
     unsafe {
-        let msg = CString::new(msg).unwrap_or_default();
         crate::unwind_protect(|| {
             savvy_ffi::Rf_warningcall(R_NilValue, msg.as_ptr());
             R_NilValue
@@ -78,6 +78,18 @@ impl std::io::Write for RStderr {
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[cfg(feature = "savvy-test")]
+mod test {
+    use crate::io::r_warn;
+
+    #[test]
+    fn test_r_warn_nul() -> crate::Result<()> {
+        assert!(r_warn("foo\0bar").is_err());
+
         Ok(())
     }
 }
