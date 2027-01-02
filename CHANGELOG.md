@@ -3,6 +3,19 @@
 <!-- next-header -->
 ## [Unreleased] (ReleaseDate)
 
+### Breaking changes
+
+- The `&str` obtained from a SEXP no longer has the `'static` lifetime, but borrows the SEXP wrapper. R can garbage-collect the string once nothing on R's side refers to it, so storing the `&'static str` led to use-after-free in safe Rust (#494). This affects:
+
+  - `iter()` and `to_vec()` of `StringSexp` and `OwnedStringSexp`
+  - `names_iter()` and `iter()` of `ListSexp` and `OwnedListSexp`
+  - `get_names()` and `get_class()` of all types
+  - `&str` arguments of `#[savvy]` functions, which can no longer be `&'static str`
+
+  If you see a compile error like "`x` does not live long enough", convert the value to `String` via `.to_string()`.
+
+- `&str` now implements `TryFrom<&Sexp>` instead of `TryFrom<Sexp>`. Please replace `<&str>::try_from(x)` with `<&str>::try_from(&x)` (#494).
+
 ### Bug fixes
 
 - Passing the same object to multiple arguments (including `self`) is now an error if at least one of them is `&mut T` or `T` (e.g., `x$merge(x)` for `fn merge(&mut self, other: &Foo)`). Previously, this was undefined behavior and could read freed memory. Passing the same object is still allowed when all arguments are `&T` (#498).

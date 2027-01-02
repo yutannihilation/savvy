@@ -1,7 +1,6 @@
 use savvy_ffi::{R_NaString, SET_STRING_ELT, SEXP, STRING_ELT, STRSXP};
 
-use super::na::NotAvailableValue;
-use super::utils::{assert_len, charsxp_to_str, str_to_charsxp};
+use super::utils::{assert_len, str_to_charsxp, string_elt_to_str};
 use super::{impl_common_sexp_ops, impl_common_sexp_ops_owned, Sexp};
 use crate::protect::{self, local_protect};
 
@@ -48,7 +47,7 @@ impl StringSexp {
     /// // `str_sexp` is c("a", "b", "c")
     /// assert_eq!(str_sexp.to_vec(), vec!["a", "b", "c"]);
     /// ```
-    pub fn to_vec(&self) -> Vec<&'static str> {
+    pub fn to_vec(&self) -> Vec<&str> {
         self.iter().collect()
     }
 }
@@ -81,7 +80,7 @@ impl OwnedStringSexp {
     }
 
     /// Copies the underlying data of the SEXP into a new `Vec`.
-    pub fn to_vec(&self) -> Vec<&'static str> {
+    pub fn to_vec(&self) -> Vec<&str> {
         self.iter().collect()
     }
 
@@ -375,20 +374,13 @@ pub struct StringSexpIter<'a> {
     len: usize,
 }
 
-impl Iterator for StringSexpIter<'_> {
-    // The lifetime here is 'static, not 'a, in the assumption that strings in
-    // `R_StringHash`, the global `CHARSXP` cache, won't be deleted during the R
-    // session.
+impl<'a> Iterator for StringSexpIter<'a> {
+    // The lifetime `'a` is tied to the borrow of the `StringSexp` /
+    // `OwnedStringSexp` (not `'static`), because R garbage-collects a `CHARSXP`
+    // from `R_StringHash` once nothing refers to it.
     //
-    // Note that, in order to stick with 'static lifetime, I can't use
-    // `Rf_translateCharUTF8()` here because it doesn't use `R_StringHash` and
-    // allocates the string on R's side, which means it's not guaranteed to stay
-    // during the whole R session.
-    //
-    // cf.)
-    // - https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
-    // - https://github.com/wch/r-source/blob/023ada039c86bf9b65983a71110c586b5994e18d/src/main/sysutils.c#L1284-L1296
-    type Item = &'static str;
+    // cf.) https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
+    type Item = &'a str;
 
     fn next(&mut self) -> Option<Self::Item> {
         let i = self.i;
@@ -398,17 +390,9 @@ impl Iterator for StringSexpIter<'_> {
             return None;
         }
 
-        unsafe {
-            let e = STRING_ELT(*self.sexp, i as _);
-
-            // Because `None` means the end of the iterator, we cannot return
-            // `None` even for missing values.
-            if e == savvy_ffi::R_NaString {
-                return Some(Self::Item::na());
-            }
-
-            Some(charsxp_to_str(e))
-        }
+        // Because `None` means the end of the iterator, we cannot return
+        // `None` even for missing values.
+        Some(unsafe { string_elt_to_str(self.sexp, i) })
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {

@@ -187,6 +187,20 @@ mod tests {
                 bar()
             }
         ));
+
+        assert_snapshot_inner(parse_quote!(
+            #[savvy]
+            fn foo(x: &str) -> savvy::Result<savvy::Sexp> {
+                bar()
+            }
+        ));
+
+        assert_snapshot_inner(parse_quote!(
+            #[savvy]
+            fn foo(x: Option<&str>) -> savvy::Result<savvy::Sexp> {
+                bar()
+            }
+        ));
     }
 
     fn assert_snapshot_inner_impl(orig: &syn::ItemImpl) {
