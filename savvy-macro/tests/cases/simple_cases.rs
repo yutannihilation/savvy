@@ -76,9 +76,21 @@ fn wrong_return_type5() -> savvy::Result<f64> {
     Ok(0.0)
 }
 
-// lifetime is not supported
+// generic parameters are not supported
 #[savvy]
 struct Foo<'a>(External::Bar<'a>);
+
+#[savvy]
+struct Bar<T>(T);
+
+#[savvy]
+struct Baz<const N: usize>([i32; N]);
+
+#[savvy]
+enum GenericEnum<T> {
+    A,
+    B,
+}
 
 // only fieldless enums is supported
 #[savvy]
@@ -93,6 +105,26 @@ enum Foo {
     A,
     B = 100,
 }
+
+// unexpected type specifications
+#[savvy]
+fn wrong_type_ref_slice(x: &[i32]) -> savvy::Result<()> {
+    Ok(())
+}
+
+#[savvy]
+fn wrong_type_ptr(x: *mut i32) -> savvy::Result<()> {
+    Ok(())
+}
+
+#[savvy]
+fn wrong_type_tuple(x: (i32, i32)) -> savvy::Result<()> {
+    Ok(())
+}
+
+// unsupported item
+#[savvy]
+const FOO: i32 = 1;
 
 #[savvy_init]
 fn init_wrong_type(x: DllInfo) -> savvy::Result<()> {

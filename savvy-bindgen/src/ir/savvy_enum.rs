@@ -16,6 +16,13 @@ pub struct SavvyEnum {
 
 impl SavvyEnum {
     pub fn new(orig: &syn::ItemEnum) -> syn::Result<Self> {
+        if !orig.generics.params.is_empty() {
+            return Err(syn::Error::new_spanned(
+                &orig.generics,
+                "#[savvy] macro doesn't support generic parameters",
+            ));
+        }
+
         let mut attrs = orig.attrs.clone();
         // Remove #[savvy]
         attrs.retain(|attr| attr != &parse_quote!(#[savvy]));

@@ -56,7 +56,7 @@ enum Commands {
 
     /// Run tests within an R session
     Test {
-        /// Path to the lib.rs of the library (default: ./src/lib.rs)
+        /// Path to the root of the Rust crate (default: .)
         crate_dir: Option<PathBuf>,
 
         /// Path to the cache directory for placing a temporary R package for
@@ -71,7 +71,7 @@ enum Commands {
 
     /// Extract doctests and test modules
     ExtractTests {
-        /// Path to the lib.rs of the library (default: ./src/lib.rs)
+        /// Path to the root of the Rust crate (default: .)
         crate_dir: Option<PathBuf>,
     },
 }

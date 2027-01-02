@@ -20,7 +20,7 @@ pub fn savvy(_args: TokenStream, input: TokenStream) -> TokenStream {
         return proc_macro::TokenStream::from(
             syn::Error::new(
                 parse_result.unwrap_err().span(),
-                "#[savvy] macro only accepts `fn`, `struct`, or `impl`",
+                "#[savvy] macro only accepts `fn`, `struct`, `enum`, or `impl`",
             )
             .into_compile_error(),
         );
