@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use proc_macro2::Span;
 use quote::format_ident;
 use syn::{
@@ -198,12 +200,17 @@ impl SavvyInputType {
 #[derive(Clone)]
 pub struct SavvyFnArg {
     pub(crate) pat: syn::Ident,
+    pub(crate) pat_rust: syn::Ident,
     ty: SavvyInputType,
 }
 
 impl SavvyFnArg {
     pub fn pat(&self) -> syn::Ident {
         self.pat.clone()
+    }
+
+    pub fn pat_rust(&self) -> syn::Ident {
+        self.pat_rust.clone()
     }
 
     pub fn is_user_defined_type(&self) -> bool {
@@ -414,6 +421,9 @@ impl SavvyFn {
         let fn_name = sig.ident.clone();
 
         let mut stmts_additional: Vec<Stmt> = Vec::new();
+        let mut used_rust_idents = HashSet::new();
+        used_rust_idents.insert(fn_name.unraw().to_string());
+        used_rust_idents.insert("self__".to_string());
 
         let args_new = sig
             .inputs
@@ -429,6 +439,15 @@ impl SavvyFn {
                             )));
                         }
                     };
+
+                    // Add a suffix to avoid conflicts with the function name,
+                    // `self__`, and generated locals (e.g. `orig_hook`).
+                    let mut rust_name = format!("{}__", pat.unraw());
+                    while used_rust_idents.contains(&rust_name) {
+                        rust_name.push('_');
+                    }
+                    used_rust_idents.insert(rust_name.clone());
+                    let pat_rust = syn::Ident::new(&rust_name, pat.span());
 
                     let ty = match SavvyInputType::from_type(ty.as_ref(), false) {
                         Ok(ty) => ty,
@@ -455,35 +474,35 @@ impl SavvyFn {
 
                         (_, &SavvyInputTypeCategory::Sexp) => {
                             if ty.optional {
-                                stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
+                                stmts_additional.push(parse_quote! { let #pat_rust = savvy::Sexp(#pat_rust); });
                                 stmts_additional.push(parse_quote! {
-                                    let #pat = if #pat.is_null() {
+                                    let #pat_rust = if #pat_rust.is_null() {
                                         None
                                      } else {
-                                        Some(#pat)
+                                        Some(#pat_rust)
                                     };
                                 })
                             } else {
                                 stmts_additional.push(parse_quote! {
-                                    let #pat = savvy::Sexp(#pat);
+                                    let #pat_rust = savvy::Sexp(#pat_rust);
                                 });
                             }
                         }
 
                         (_, &SavvyInputTypeCategory::Str) => {
                             let arg_lit = syn::LitStr::new(&pat.unraw().to_string(), Span::call_site());
-                            stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
+                            stmts_additional.push(parse_quote! { let #pat_rust = savvy::Sexp(#pat_rust); });
                             if ty.optional {
                                 stmts_additional.push(parse_quote! {
-                                    let #pat = if #pat.is_null() {
+                                    let #pat_rust = if #pat_rust.is_null() {
                                         None
                                      } else {
-                                        Some(<#ty_ident>::try_from(&#pat).map_err(|e| e.with_arg_name(#arg_lit))?)
+                                        Some(<#ty_ident>::try_from(&#pat_rust).map_err(|e| e.with_arg_name(#arg_lit))?)
                                     };
                                 })
                             } else {
                                 stmts_additional.push(parse_quote! {
-                                    let #pat = <#ty_ident>::try_from(&#pat).map_err(|e| e.with_arg_name(#arg_lit))?;
+                                    let #pat_rust = <#ty_ident>::try_from(&#pat_rust).map_err(|e| e.with_arg_name(#arg_lit))?;
                                 });
                             }
                         }
@@ -491,23 +510,23 @@ impl SavvyFn {
                         (_, _) => {
                             let arg_lit = syn::LitStr::new(&pat.unraw().to_string(), Span::call_site());
                             if ty.optional {
-                                stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
+                                stmts_additional.push(parse_quote! { let #pat_rust = savvy::Sexp(#pat_rust); });
                                 stmts_additional.push(parse_quote! {
-                                    let #pat = if #pat.is_null() {
+                                    let #pat_rust = if #pat_rust.is_null() {
                                         None
                                      } else {
-                                        Some(<#ty_ident>::try_from(#pat).map_err(|e| e.with_arg_name(#arg_lit))?)
+                                        Some(<#ty_ident>::try_from(#pat_rust).map_err(|e| e.with_arg_name(#arg_lit))?)
                                     };
                                 })
                             } else {
                                 stmts_additional.push(parse_quote! {
-                                    let #pat = <#ty_ident>::try_from(savvy::Sexp(#pat)).map_err(|e| e.with_arg_name(#arg_lit))?;
+                                    let #pat_rust = <#ty_ident>::try_from(savvy::Sexp(#pat_rust)).map_err(|e| e.with_arg_name(#arg_lit))?;
                                 });
                             }
                         }
                     }
 
-                    Some(Ok(SavvyFnArg { pat, ty }))
+                    Some(Ok(SavvyFnArg { pat, pat_rust, ty }))
                 }
                 // Skip `self`
                 syn::FnArg::Receiver(syn::Receiver { .. }) => None,
@@ -792,5 +811,48 @@ mod tests {
         for rt in err_cases {
             assert!(get_savvy_return_type(rt, None).is_err())
         }
+    }
+
+    #[test]
+    fn test_pat_rust_avoids_conflicts() {
+        let item_fn: syn::ItemFn = parse_quote!(
+            #[savvy]
+            fn args(args: ListSexp) -> savvy::Result<savvy::Sexp> {
+                Ok(args.into())
+            }
+        );
+        let parsed = SavvyFn::from_fn(&item_fn, false).unwrap();
+        assert_eq!(parsed.args[0].pat().to_string(), "args");
+        assert_eq!(parsed.args[0].pat_rust().to_string(), "args__");
+
+        let item_fn: syn::ItemFn = parse_quote!(
+            #[savvy]
+            fn args__(args: i32, args_: i32) -> savvy::Result<()> {
+                Ok(())
+            }
+        );
+        let parsed = SavvyFn::from_fn(&item_fn, false).unwrap();
+        assert_eq!(parsed.args[0].pat_rust().to_string(), "args___");
+        assert_eq!(parsed.args[1].pat_rust().to_string(), "args____");
+
+        let item_fn: syn::ItemFn = parse_quote!(
+            #[savvy]
+            fn args__(args_: i32, args: i32) -> savvy::Result<()> {
+                Ok(())
+            }
+        );
+        let parsed = SavvyFn::from_fn(&item_fn, false).unwrap();
+        assert_eq!(parsed.args[0].pat_rust().to_string(), "args___");
+        assert_eq!(parsed.args[1].pat_rust().to_string(), "args____");
+
+        let item_fn: syn::ItemFn = parse_quote!(
+            #[savvy]
+            fn r#fn(r#fn: bool) -> savvy::Result<()> {
+                Ok(())
+            }
+        );
+        let parsed = SavvyFn::from_fn(&item_fn, false).unwrap();
+        assert_eq!(parsed.args[0].pat().to_string(), "r#fn");
+        assert_eq!(parsed.args[0].pat_rust().to_string(), "fn__");
     }
 }

@@ -13,7 +13,10 @@ SEXP savvy_altreal2__ffi(void);
 SEXP savvy_altreal_empty__ffi(void);
 SEXP savvy_altreal_na_only__ffi(void);
 SEXP savvy_altstring__ffi(void);
+SEXP savvy_args__ffi(SEXP c_arg__args);
+SEXP savvy_args____ffi(SEXP c_arg__args, SEXP c_arg__args_);
 SEXP savvy_call_with_args__ffi(SEXP c_arg__fun);
+SEXP savvy_conflict_internal_names__ffi(SEXP c_arg__orig_hook, SEXP c_arg__result, SEXP c_arg__savvy_conflict_internal_names_inner);
 SEXP savvy_default_value_enum__ffi(SEXP c_arg__x);
 SEXP savvy_default_value_scalar__ffi(SEXP c_arg__x);
 SEXP savvy_default_value_str__ffi(SEXP c_arg__x);
@@ -85,6 +88,7 @@ SEXP savvy_print_list__ffi(SEXP c_arg__x);
 SEXP savvy_print_numeric__ffi(SEXP c_arg__x);
 SEXP savvy_println_empty__ffi(void);
 SEXP savvy_fn__ffi(SEXP c_arg__struct);
+SEXP savvy_in__ffi(SEXP c_arg__in);
 SEXP savvy_raise_error__ffi(void);
 SEXP savvy_rep_bool_slice__ffi(SEXP c_arg__x);
 SEXP savvy_rep_bool_vec__ffi(SEXP c_arg__x);
@@ -139,6 +143,10 @@ SEXP savvy_tweak_altstring__ffi(SEXP c_arg__x);
 SEXP savvy_usize_to_string__ffi(SEXP c_arg__x);
 SEXP savvy_usize_to_string_scalar__ffi(SEXP c_arg__x);
 SEXP savvy_var_exists_in_env__ffi(SEXP c_arg__name, SEXP c_arg__env);
+
+// methods and associated functions for ArgConflictStruct
+SEXP savvy_ArgConflictStruct_new__ffi(void);
+SEXP savvy_ArgConflictStruct_self_arg__ffi(SEXP self__, SEXP c_arg__self__, SEXP c_arg__self_arg);
 
 // methods and associated functions for EmptyBag
 SEXP savvy_EmptyBag_merge__ffi(SEXP self__, SEXP c_arg__other);

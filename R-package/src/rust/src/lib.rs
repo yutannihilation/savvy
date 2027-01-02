@@ -2,6 +2,7 @@
 
 mod aliased_args;
 mod altrep;
+mod arg_name_conflict;
 mod attributes;
 mod complex;
 mod consuming_type;
