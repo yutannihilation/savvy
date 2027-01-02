@@ -1,0 +1,27 @@
+---
+source: savvy-macro/src/lib.rs
+expression: lines
+---
+- unsafe fn savvy_foo_inner(
+- "    x: savvy::ffi::SEXP,"
+- "    y: savvy::ffi::SEXP,"
+- ") -> savvy::Result<savvy::Sexp> {"
+- "    let orig_hook = std::panic::take_hook();"
+- "    std::panic::set_hook(Box::new(savvy::panic_hook::panic_hook));"
+- "    let result = std::panic::catch_unwind(|| {"
+- "        let x = savvy::Sexp(x);"
+- "        let x = <&str>::try_from(&x).map_err(|e| e.with_arg_name(\"x\"))?;"
+- "        let y = savvy::Sexp(y);"
+- "        let y = if y.is_null() {"
+- "            None"
+- "        } else {"
+- "            Some(<&str>::try_from(&y).map_err(|e| e.with_arg_name(\"y\"))?)"
+- "        };"
+- "        foo(x, y)"
+- "    });"
+- "    std::panic::set_hook(orig_hook);"
+- "    match result {"
+- "        Ok(orig_result) => orig_result,"
+- "        Err(_) => Err(savvy::savvy_err!(\"panic happened\")),"
+- "    }"
+- "}"

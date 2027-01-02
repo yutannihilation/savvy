@@ -64,8 +64,8 @@ impl ListSexp {
         }
     }
 
-    pub fn names_iter(&self) -> std::vec::IntoIter<&'static str> {
-        let names = match crate::Sexp(self.inner()).get_names() {
+    pub fn names_iter(&self) -> std::vec::IntoIter<&str> {
+        let names = match unsafe { crate::sexp::get_names_from_sexp(&self.0) } {
             Some(names) => names,
             None => vec![""; self.len()],
         };
@@ -77,8 +77,8 @@ impl ListSexp {
         crate::Sexp(self.inner()).get_attrib(attr)
     }
 
-    pub fn get_class(&self) -> Option<Vec<&'static str>> {
-        crate::Sexp(self.inner()).get_class()
+    pub fn get_class(&self) -> Option<Vec<&str>> {
+        unsafe { crate::sexp::get_class_from_sexp(&self.0) }
     }
 
     pub fn iter<'a>(&'a self) -> ListSexpIter<'a> {
@@ -130,7 +130,7 @@ impl OwnedListSexp {
         self.values.values_iter()
     }
 
-    pub fn names_iter(&self) -> std::vec::IntoIter<&'static str> {
+    pub fn names_iter(&self) -> std::vec::IntoIter<&str> {
         self.values.names_iter()
     }
 
@@ -194,8 +194,8 @@ impl OwnedListSexp {
         crate::Sexp(self.inner()).get_attrib(attr)
     }
 
-    pub fn get_class(&self) -> Option<Vec<&'static str>> {
-        crate::Sexp(self.inner()).get_class()
+    pub fn get_class(&self) -> Option<Vec<&str>> {
+        self.values.get_class()
     }
 
     pub fn set_attrib(&mut self, attr: &str, value: Sexp) -> crate::error::Result<()> {
@@ -318,4 +318,4 @@ impl Iterator for ListSexpValueIter<'_> {
 
 impl ExactSizeIterator for ListSexpValueIter<'_> {}
 
-type ListSexpIter<'a> = std::iter::Zip<std::vec::IntoIter<&'static str>, ListSexpValueIter<'a>>;
+type ListSexpIter<'a> = std::iter::Zip<std::vec::IntoIter<&'a str>, ListSexpValueIter<'a>>;

@@ -464,18 +464,31 @@ impl SavvyFn {
 
                         (_, _) => {
                             let arg_lit = syn::LitStr::new(&pat.unraw().to_string(), Span::call_site());
-                            if ty.optional {
+
+                            // `&str` borrows the `Sexp`, so the `Sexp` needs to
+                            // be bound to a variable to live until the end of
+                            // the function.
+                            let is_str = ty.ty_str == "&str";
+                            if ty.optional || is_str {
                                 stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
+                            }
+                            let sexp: syn::Expr = match (is_str, ty.optional) {
+                                (true, _) => parse_quote!(&#pat),
+                                (false, true) => parse_quote!(#pat),
+                                (false, false) => parse_quote!(savvy::Sexp(#pat)),
+                            };
+
+                            if ty.optional {
                                 stmts_additional.push(parse_quote! {
                                     let #pat = if #pat.is_null() {
                                         None
                                      } else {
-                                        Some(<#ty_ident>::try_from(#pat).map_err(|e| e.with_arg_name(#arg_lit))?)
+                                        Some(<#ty_ident>::try_from(#sexp).map_err(|e| e.with_arg_name(#arg_lit))?)
                                     };
                                 })
                             } else {
                                 stmts_additional.push(parse_quote! {
-                                    let #pat = <#ty_ident>::try_from(savvy::Sexp(#pat)).map_err(|e| e.with_arg_name(#arg_lit))?;
+                                    let #pat = <#ty_ident>::try_from(#sexp).map_err(|e| e.with_arg_name(#arg_lit))?;
                                 });
                             }
                         }

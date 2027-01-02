@@ -191,7 +191,38 @@ This is a bit costly. So, if the strings need to be referenced and updated
 frequently, probably you should avoid using `OwnedStringSexp` as a substitute of
 `Vec<String>`.
 
-### Encoding and `'static` lifetime
+### Lifetime
+
+The `&str` you get from a `StringSexp` borrows the `StringSexp`. This is because
+R can garbage-collect the string when nothing on R's side refers to it, even
+though it's in [the global `CHARSXP` cache][charsxp-cache]. So, you cannot store
+it in a struct that outlives the `StringSexp`. If you want to keep the string,
+convert it to a `String`.
+
+```rust
+#[savvy]
+struct Person {
+    name: String, // not &'static str
+}
+
+#[savvy]
+impl Person {
+    fn new(name: &str) -> Self {
+        Self { name: name.to_string() }
+    }
+}
+```
+
+The same is true for the strings from `get_names()`, `get_class()`, and
+`ListSexp`'s `names_iter()` and `iter()`. For the same reason, while the other
+scalar types can be converted from `Sexp`, `&str` can be converted only from
+`&Sexp`.
+
+```rust
+let s = <&str>::try_from(&sexp)?;
+```
+
+### Encoding
 
 While Rust's string is UTF-8, R's string is not guaranteed to be UTF-8. R
 provides `Rf_translateCharUTF8()` to convert the string to UTF-8. However, savvy
@@ -200,17 +231,13 @@ chose not to use it. There are two reasons:
 1. As of version 4.2.0, R uses UTF-8 as the native encoding even on Windows
    systems. While old Windows systems are not the case, I bravely assumes it's
    rare and time will solve.
-2. The result of `R_CHAR()` is the string stored in `R_StringHash`, [the global
-   `CHARSXP` cache][charsxp-cache]. In my understanding, this will never be
-   removed during the session. So, this allows savvy to mark the result `&str`
-   with `'static` lifetime. However, the result of `Rf_translateCharUTF8()` is
-   on an `R_alloc()`-ed memory ([code][Rf_translateCharUTF8]), which can be
-   claimed by GC.
-   
-In short, in order to stick with `'static` lifetime for the sake of simplicity,
-I decided to neglect relatively-rare case. Note that, invalid UTF-8 charactars
-are rejected (= currently, silently replaced with `""`) by `CStr`, so it's not
-very unsafe.
+2. The result of `Rf_translateCharUTF8()` can be on an `R_alloc()`-ed memory
+   ([code][Rf_translateCharUTF8]), which might not live as long as the
+   `StringSexp`.
+
+In short, I decided to neglect relatively-rare case for the sake of simplicity.
+Note that, invalid UTF-8 charactars are rejected (= currently, silently replaced
+with `""`) by `CStr`, so it's not very unsafe.
 
 [charsxp-cache]: https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
 [Rf_translateCharUTF8]: https://github.com/wch/r-source/blob/c3423d28830acbbbf7b38daa58f436fb06d91381/src/main/sysutils.c#L1284-L1296

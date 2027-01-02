@@ -183,6 +183,14 @@ mod tests {
                 bar()
             }
         ));
+
+        // `&str` borrows the Sexp, while the others consume it.
+        assert_snapshot_inner(parse_quote!(
+            #[savvy]
+            fn foo(x: &str, y: Option<&str>) -> savvy::Result<savvy::Sexp> {
+                bar()
+            }
+        ));
     }
 
     fn assert_snapshot_ffi(orig: syn::ItemFn) {

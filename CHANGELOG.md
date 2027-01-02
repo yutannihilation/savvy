@@ -1,6 +1,21 @@
 # Changelog
 
 <!-- next-header -->
+## [Unreleased] (ReleaseDate)
+
+### Breaking changes
+
+- The `&str` obtained from a SEXP no longer has the `'static` lifetime, but borrows the SEXP wrapper. R can garbage-collect the string once nothing on R's side refers to it, so storing the `&'static str` led to use-after-free (#494). This affects
+
+  - `iter()` and `to_vec()` of `StringSexp` and `OwnedStringSexp`
+  - `names_iter()` and `iter()` of `ListSexp` and `OwnedListSexp`
+  - `get_names()` and `get_class()` of all the types
+  - `&str` arguments of `#[savvy]` functions, which can no longer be `&'static str`
+
+  If you see a compile error like "`x` does not live long enough", convert the value to `String` by `to_string()`.
+
+- `&str` now implements `TryFrom<&Sexp>` instead of `TryFrom<Sexp>`. Please replace `<&str>::try_from(x)` with `<&str>::try_from(&x)` (#494).
+
 ## [v0.11.1] (2026-12-29)
 
 This release focuses on fixing a CRAN check NOTE on R-devel and Windows build/runtime failures with Rust >= 1.100 and >= 1.101. Because `savvy-cli update` only regenerates the C/R wrapper files and does not modify build templates, existing packages need both an automatic binding update and manual updates to their Windows build files:

@@ -80,7 +80,8 @@ pub unsafe extern "C" fn savvy_add_suffix__ffi(x: SEXP, y: SEXP) -> SEXP {
 
 unsafe fn savvy_add_suffix_inner(x: SEXP, y: SEXP) -> savvy::Result<savvy::Sexp> {
     let x = <savvy::RealSexp>::try_from(savvy::Sexp(x))?;
-    let y = <&str>::try_from(savvy::Sexp(y))?;
+    let y = savvy::Sexp(y);
+    let y = <&str>::try_from(&y)?;
     
     // original function
     add_suffix(x, y)
