@@ -149,6 +149,21 @@ SEXP savvy_do_call__impl(SEXP c_arg__fun, SEXP c_arg__args) {
     return handle_result(res);
 }
 
+SEXP savvy_eprint_empty__impl(void) {
+    SEXP res = savvy_eprint_empty__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_eprint_lines__impl(void) {
+    SEXP res = savvy_eprint_lines__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_eprintln_empty__impl(void) {
+    SEXP res = savvy_eprintln_empty__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_error_conversion__impl(void) {
     SEXP res = savvy_error_conversion__ffi();
     return handle_result(res);
@@ -409,6 +424,11 @@ SEXP savvy_print_altstring__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_print_empty__impl(void) {
+    SEXP res = savvy_print_empty__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_print_foo_enum__impl(SEXP c_arg__x) {
     SEXP res = savvy_print_foo_enum__ffi(c_arg__x);
     return handle_result(res);
@@ -419,6 +439,16 @@ SEXP savvy_print_foo_enum_ref__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_print_in_match__impl(SEXP c_arg__kind) {
+    SEXP res = savvy_print_in_match__ffi(c_arg__kind);
+    return handle_result(res);
+}
+
+SEXP savvy_print_lines__impl(void) {
+    SEXP res = savvy_print_lines__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_print_list__impl(SEXP c_arg__x) {
     SEXP res = savvy_print_list__ffi(c_arg__x);
     return handle_result(res);
@@ -426,6 +456,11 @@ SEXP savvy_print_list__impl(SEXP c_arg__x) {
 
 SEXP savvy_print_numeric__impl(SEXP c_arg__x) {
     SEXP res = savvy_print_numeric__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_println_empty__impl(void) {
+    SEXP res = savvy_println_empty__ffi();
     return handle_result(res);
 }
 
@@ -904,6 +939,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_default_value_struct__impl", (DL_FUNC) &savvy_default_value_struct__impl, 1},
     {"savvy_default_value_vec__impl", (DL_FUNC) &savvy_default_value_vec__impl, 1},
     {"savvy_do_call__impl", (DL_FUNC) &savvy_do_call__impl, 2},
+    {"savvy_eprint_empty__impl", (DL_FUNC) &savvy_eprint_empty__impl, 0},
+    {"savvy_eprint_lines__impl", (DL_FUNC) &savvy_eprint_lines__impl, 0},
+    {"savvy_eprintln_empty__impl", (DL_FUNC) &savvy_eprintln_empty__impl, 0},
     {"savvy_error_conversion__impl", (DL_FUNC) &savvy_error_conversion__impl, 0},
     {"savvy_external_person_new__impl", (DL_FUNC) &savvy_external_person_new__impl, 0},
     {"savvy_filter_complex_without_im__impl", (DL_FUNC) &savvy_filter_complex_without_im__impl, 1},
@@ -953,10 +991,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_print_altraw__impl", (DL_FUNC) &savvy_print_altraw__impl, 1},
     {"savvy_print_altreal__impl", (DL_FUNC) &savvy_print_altreal__impl, 1},
     {"savvy_print_altstring__impl", (DL_FUNC) &savvy_print_altstring__impl, 1},
+    {"savvy_print_empty__impl", (DL_FUNC) &savvy_print_empty__impl, 0},
     {"savvy_print_foo_enum__impl", (DL_FUNC) &savvy_print_foo_enum__impl, 1},
     {"savvy_print_foo_enum_ref__impl", (DL_FUNC) &savvy_print_foo_enum_ref__impl, 1},
+    {"savvy_print_in_match__impl", (DL_FUNC) &savvy_print_in_match__impl, 1},
+    {"savvy_print_lines__impl", (DL_FUNC) &savvy_print_lines__impl, 0},
     {"savvy_print_list__impl", (DL_FUNC) &savvy_print_list__impl, 1},
     {"savvy_print_numeric__impl", (DL_FUNC) &savvy_print_numeric__impl, 1},
+    {"savvy_println_empty__impl", (DL_FUNC) &savvy_println_empty__impl, 0},
     {"savvy_fn__impl", (DL_FUNC) &savvy_fn__impl, 1},
     {"savvy_raise_error__impl", (DL_FUNC) &savvy_raise_error__impl, 0},
     {"savvy_rep_bool_slice__impl", (DL_FUNC) &savvy_rep_bool_slice__impl, 1},

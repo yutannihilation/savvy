@@ -155,6 +155,21 @@ NULL
 }
 
 
+`eprint_empty` <- function() {
+  invisible(.Call(savvy_eprint_empty__impl))
+}
+
+
+`eprint_lines` <- function() {
+  invisible(.Call(savvy_eprint_lines__impl))
+}
+
+
+`eprintln_empty` <- function() {
+  invisible(.Call(savvy_eprintln_empty__impl))
+}
+
+
 `error_conversion` <- function() {
   invisible(.Call(savvy_error_conversion__impl))
 }
@@ -416,6 +431,11 @@ NULL
 }
 
 
+`print_empty` <- function() {
+  invisible(.Call(savvy_print_empty__impl))
+}
+
+
 `print_foo_enum` <- function(`x`) {
   `x` <- .savvy_extract_ptr(`x`, "savvyExamples::FooEnum")
   invisible(.Call(savvy_print_foo_enum__impl, `x`))
@@ -425,6 +445,16 @@ NULL
 `print_foo_enum_ref` <- function(`x`) {
   `x` <- .savvy_extract_ptr(`x`, "savvyExamples::FooEnum")
   invisible(.Call(savvy_print_foo_enum_ref__impl, `x`))
+}
+
+
+`print_in_match` <- function(`kind`) {
+  invisible(.Call(savvy_print_in_match__impl, `kind`))
+}
+
+
+`print_lines` <- function() {
+  invisible(.Call(savvy_print_lines__impl))
 }
 
 #' Print the content of list
@@ -439,6 +469,11 @@ NULL
 
 `print_numeric` <- function(`x`) {
   invisible(.Call(savvy_print_numeric__impl, `x`))
+}
+
+
+`println_empty` <- function() {
+  invisible(.Call(savvy_println_empty__impl))
 }
 
 
