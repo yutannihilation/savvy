@@ -379,12 +379,7 @@ impl<'a> Iterator for StringSexpIter<'a> {
     // `OwnedStringSexp` (not `'static`), because R garbage-collects a `CHARSXP`
     // from `R_StringHash` once nothing refers to it.
     //
-    // Note that we use `R_CHAR()` directly rather than `Rf_translateCharUTF8()`
-    // because `Rf_translateCharUTF8()` allocates on R's `R_alloc()` stack.
-    //
-    // cf.)
-    // - https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
-    // - https://github.com/wch/r-source/blob/023ada039c86bf9b65983a71110c586b5994e18d/src/main/sysutils.c#L1284-L1296
+    // cf.) https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
     type Item = &'a str;
 
     fn next(&mut self) -> Option<Self::Item> {

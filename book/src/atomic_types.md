@@ -224,23 +224,13 @@ let s = <&str>::try_from(&sexp)?;
 
 ### Encoding
 
-While Rust's string is UTF-8, R's string is not guaranteed to be UTF-8. R
-provides `Rf_translateCharUTF8()` to convert the string to UTF-8. However, savvy
-chose not to use it. There are two reasons:
-
-1. As of version 4.2.0, R uses UTF-8 as the native encoding even on Windows
-   systems. While old Windows systems are not the case, I bravely assumes it's
-   rare and time will solve.
-2. The result of `Rf_translateCharUTF8()` can be on an `R_alloc()`-ed memory
-   ([code][Rf_translateCharUTF8]), which might not live as long as the
-   `StringSexp`.
-
-In short, I decided to neglect the relatively-rare case for the sake of
-simplicity. Note that invalid UTF-8 characters are rejected (= currently,
-silently replaced with `""`) by `CStr`, so it's not very unsafe.
+While Rust's string is UTF-8, R's string is not guaranteed to be UTF-8. As of
+version 4.2.0, R uses UTF-8 as the native encoding even on Windows systems, so
+savvy assumes strings are UTF-8 and reads them directly via `R_CHAR()`. Note
+that invalid UTF-8 characters are rejected (= currently, silently replaced with
+`""`) by `CStr`, so it's not very unsafe.
 
 [charsxp-cache]: https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
-[Rf_translateCharUTF8]: https://github.com/wch/r-source/blob/c3423d28830acbbbf7b38daa58f436fb06d91381/src/main/sysutils.c#L1284-L1296
 
 
 ## Raw
