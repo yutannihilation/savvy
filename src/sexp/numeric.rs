@@ -124,20 +124,17 @@ impl NumericSexp {
 
     /// Returns the names.
     pub fn get_names(&self) -> Option<Vec<&str>> {
-        unsafe { crate::sexp::get_names_from_sexp(self.inner_ref()) }
+        crate::Sexp::from_ref(self.inner_ref()).get_names()
     }
 
     /// Returns the S3 class.
     pub fn get_class(&self) -> Option<Vec<&str>> {
-        unsafe { crate::sexp::get_class_from_sexp(self.inner_ref()) }
+        crate::Sexp::from_ref(self.inner_ref()).get_class()
     }
 
     /// Returns the dimension.
     pub fn get_dim(&self) -> Option<&[i32]> {
-        // In order to maintain the lifetime, this cannot rely on the
-        // Sexp's method. Otherwise, you'll see the "cannot return
-        // reference to temporary value" error.
-        unsafe { crate::sexp::get_dim_from_sexp(self.inner_ref()) }
+        crate::Sexp::from_ref(self.inner_ref()).get_dim()
     }
 
     /// Returns the typed SEXP.

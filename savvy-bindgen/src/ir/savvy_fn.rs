@@ -11,6 +11,7 @@ enum SavvyInputTypeCategory {
     Sexp,
     SexpWrapper,
     PrimitiveType,
+    Str,                // &str, which borrows the Sexp
     UserDefinedTypeRef, // &T
     UserDefinedType,    // T
     DllInfo,
@@ -35,7 +36,7 @@ impl SavvyInputType {
                     let ty_str = type_path.path.segments.last().unwrap().ident.to_string();
                     if &ty_str == "str" {
                         Ok(Self {
-                            category: SavvyInputTypeCategory::PrimitiveType,
+                            category: SavvyInputTypeCategory::Str,
                             ty_orig: ty.clone(),
                             ty_str: "&str".to_string(),
                             optional: in_option,
@@ -445,51 +446,34 @@ impl SavvyFn {
                                 )));
                         }
 
-                        (_, &SavvyInputTypeCategory::Sexp) => {
-                            if ty.optional {
-                                stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
-                                stmts_additional.push(parse_quote! {
-                                    let #pat = if #pat.is_null() {
-                                        None
-                                     } else {
-                                        Some(#pat)
-                                    };
-                                })
-                            } else {
-                                stmts_additional.push(parse_quote! {
-                                    let #pat = savvy::Sexp(#pat);
-                                });
-                            }
-                        }
+                        (_, category) => {
+                            // Bind the `Sexp` to a variable first, because `&str`
+                            // borrows it until the end of the function.
+                            stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
 
-                        (_, _) => {
                             let arg_lit = syn::LitStr::new(&pat.unraw().to_string(), Span::call_site());
-
-                            // `&str` borrows the `Sexp`, so the `Sexp` needs to
-                            // be bound to a variable to live until the end of
-                            // the function.
-                            let is_str = ty.ty_str == "&str";
-                            if ty.optional || is_str {
-                                stmts_additional.push(parse_quote! { let #pat = savvy::Sexp(#pat); });
-                            }
-                            let sexp: syn::Expr = match (is_str, ty.optional) {
-                                (true, _) => parse_quote!(&#pat),
-                                (false, true) => parse_quote!(#pat),
-                                (false, false) => parse_quote!(savvy::Sexp(#pat)),
+                            let converted: Option<syn::Expr> = match category {
+                                // Sexp doesn't need to be converted
+                                SavvyInputTypeCategory::Sexp => None,
+                                SavvyInputTypeCategory::Str => Some(parse_quote! {
+                                    <#ty_ident>::try_from(&#pat).map_err(|e| e.with_arg_name(#arg_lit))?
+                                }),
+                                _ => Some(parse_quote! {
+                                    <#ty_ident>::try_from(#pat).map_err(|e| e.with_arg_name(#arg_lit))?
+                                }),
                             };
 
                             if ty.optional {
+                                let some = converted.unwrap_or_else(|| parse_quote!(#pat));
                                 stmts_additional.push(parse_quote! {
                                     let #pat = if #pat.is_null() {
                                         None
                                      } else {
-                                        Some(<#ty_ident>::try_from(#sexp).map_err(|e| e.with_arg_name(#arg_lit))?)
+                                        Some(#some)
                                     };
-                                })
-                            } else {
-                                stmts_additional.push(parse_quote! {
-                                    let #pat = <#ty_ident>::try_from(#sexp).map_err(|e| e.with_arg_name(#arg_lit))?;
                                 });
+                            } else if let Some(converted) = converted {
+                                stmts_additional.push(parse_quote! { let #pat = #converted; });
                             }
                         }
                     }

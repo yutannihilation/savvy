@@ -37,7 +37,19 @@ pub mod utils;
 pub mod complex;
 
 /// An `SEXP`.
+#[repr(transparent)]
 pub struct Sexp(pub SEXP);
+
+impl Sexp {
+    /// Views `&SEXP` as `&Sexp`. This is needed to delegate to the methods that
+    /// return a borrowed value, because `Sexp(sexp).method()` can only return a
+    /// reference to the temporary value.
+    #[inline]
+    pub(crate) fn from_ref(sexp: &SEXP) -> &Self {
+        // Safety: `Sexp` is a transparent wrapper of `SEXP`.
+        unsafe { &*(sexp as *const SEXP as *const Self) }
+    }
+}
 
 impl Sexp {
     /// Returns `true` if the SEXP is NULL.
@@ -380,19 +392,48 @@ impl Sexp {
         }
     }
 
+    unsafe fn get_string_attrib_by_symbol(&self, attr: SEXP) -> Option<Vec<&str>> {
+        let sexp = unsafe { Rf_getAttrib(self.0, attr) };
+
+        if sexp == unsafe { savvy_ffi::R_NilValue } {
+            return None;
+        }
+
+        // Bravely assume the attribute is always a valid STRSXP.
+        let strings = StringSexp(sexp);
+
+        // The items borrow the local variable, but what actually keeps the
+        // strings from being garbage-collected is `self`, the owner of the
+        // attribute. So, extend the lifetime to that of `self`.
+        Some(
+            strings
+                .iter()
+                .map(|s| unsafe { &*(s as *const str) })
+                .collect(),
+        )
+    }
+
     /// Returns the S3 class.
     pub fn get_class(&self) -> Option<Vec<&str>> {
-        unsafe { crate::sexp::get_class_from_sexp(&self.0) }
+        unsafe { self.get_string_attrib_by_symbol(savvy_ffi::R_ClassSymbol) }
     }
 
     /// Returns the names.
     pub fn get_names(&self) -> Option<Vec<&str>> {
-        unsafe { crate::sexp::get_names_from_sexp(&self.0) }
+        unsafe { self.get_string_attrib_by_symbol(savvy_ffi::R_NamesSymbol) }
     }
 
     /// Returns the dimension.
     pub fn get_dim(&self) -> Option<&[i32]> {
-        unsafe { crate::sexp::get_dim_from_sexp(&self.0) }
+        let dim_sexp = unsafe { Rf_getAttrib(self.0, savvy_ffi::R_DimSymbol) };
+
+        if unsafe { TYPEOF(dim_sexp) != savvy_ffi::INTSXP } {
+            None
+        } else {
+            Some(unsafe {
+                std::slice::from_raw_parts(INTEGER(dim_sexp) as _, Rf_xlength(dim_sexp) as _)
+            })
+        }
     }
 
     /// Set the input value to the specified attribute.
@@ -453,45 +494,6 @@ impl Sexp {
     }
 }
 
-// The lifetime of the result is tied to `value`, because the attribute keeps
-// the strings from being garbage-collected only while `value` is alive.
-unsafe fn get_string_attrib_from_sexp(value: &SEXP, attr: SEXP) -> Option<Vec<&str>> {
-    let attr_sexp = unsafe { Rf_getAttrib(*value, attr) };
-
-    if attr_sexp == unsafe { savvy_ffi::R_NilValue } {
-        return None;
-    }
-
-    // Bravely assume the attribute is always a valid STRSXP.
-    let len = unsafe { Rf_xlength(attr_sexp) } as usize;
-    let mut out: Vec<&str> = Vec::with_capacity(len);
-    for i in 0..len {
-        // Cast the lifetime because `attr_sexp` is a local variable.
-        out.push(unsafe { &*(utils::string_elt_to_str(&attr_sexp, i) as *const str) });
-    }
-    Some(out)
-}
-
-pub(crate) unsafe fn get_class_from_sexp(value: &SEXP) -> Option<Vec<&str>> {
-    unsafe { get_string_attrib_from_sexp(value, savvy_ffi::R_ClassSymbol) }
-}
-
-pub(crate) unsafe fn get_names_from_sexp(value: &SEXP) -> Option<Vec<&str>> {
-    unsafe { get_string_attrib_from_sexp(value, savvy_ffi::R_NamesSymbol) }
-}
-
-pub(crate) unsafe fn get_dim_from_sexp(value: &SEXP) -> Option<&[i32]> {
-    let dim_sexp = unsafe { Rf_getAttrib(*value, savvy_ffi::R_DimSymbol) };
-
-    if unsafe { TYPEOF(dim_sexp) != savvy_ffi::INTSXP } {
-        None
-    } else {
-        Some(unsafe {
-            std::slice::from_raw_parts(INTEGER(dim_sexp) as _, Rf_xlength(dim_sexp) as _)
-        })
-    }
-}
-
 pub(crate) unsafe fn set_dim_to_sexp<T, U>(value: SEXP, dim: T) -> crate::error::Result<()>
 where
     T: AsRef<[U]>,
@@ -540,20 +542,17 @@ macro_rules! impl_common_sexp_ops {
 
             /// Returns the names.
             pub fn get_names(&self) -> Option<Vec<&str>> {
-                unsafe { crate::sexp::get_names_from_sexp(self.inner_ref()) }
+                crate::Sexp::from_ref(self.inner_ref()).get_names()
             }
 
             /// Returns the S3 class.
             pub fn get_class(&self) -> Option<Vec<&str>> {
-                unsafe { crate::sexp::get_class_from_sexp(self.inner_ref()) }
+                crate::Sexp::from_ref(self.inner_ref()).get_class()
             }
 
             /// Returns the dimension.
             pub fn get_dim(&self) -> Option<&[i32]> {
-                // In order to maintain the lifetime, this cannot rely on the
-                // Sexp's method. Otherwise, you'll see the "cannot return
-                // reference to temporary value" error.
-                unsafe { crate::sexp::get_dim_from_sexp(self.inner_ref()) }
+                crate::Sexp::from_ref(self.inner_ref()).get_dim()
             }
         }
     };
@@ -594,20 +593,17 @@ macro_rules! impl_common_sexp_ops_owned {
 
             /// Returns the names.
             pub fn get_names(&self) -> Option<Vec<&str>> {
-                unsafe { crate::sexp::get_names_from_sexp(self.inner_ref()) }
+                crate::Sexp::from_ref(self.inner_ref()).get_names()
             }
 
             /// Returns the S3 class.
             pub fn get_class(&self) -> Option<Vec<&str>> {
-                unsafe { crate::sexp::get_class_from_sexp(self.inner_ref()) }
+                crate::Sexp::from_ref(self.inner_ref()).get_class()
             }
 
             /// Returns the dimension.
             pub fn get_dim(&self) -> Option<&[i32]> {
-                // In order to maintain the lifetime, this cannot rely on the
-                // Sexp's method. Otherwise, you'll see the "cannot return
-                // reference to temporary value" error.
-                unsafe { crate::sexp::get_dim_from_sexp(self.inner_ref()) }
+                crate::Sexp::from_ref(self.inner_ref()).get_dim()
             }
 
             /// Set the input value to the specified attribute.

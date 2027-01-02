@@ -65,7 +65,7 @@ impl ListSexp {
     }
 
     pub fn names_iter(&self) -> std::vec::IntoIter<&str> {
-        let names = match unsafe { crate::sexp::get_names_from_sexp(&self.0) } {
+        let names = match crate::Sexp::from_ref(&self.0).get_names() {
             Some(names) => names,
             None => vec![""; self.len()],
         };
@@ -78,7 +78,7 @@ impl ListSexp {
     }
 
     pub fn get_class(&self) -> Option<Vec<&str>> {
-        unsafe { crate::sexp::get_class_from_sexp(&self.0) }
+        crate::Sexp::from_ref(&self.0).get_class()
     }
 
     pub fn iter<'a>(&'a self) -> ListSexpIter<'a> {
