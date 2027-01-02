@@ -48,7 +48,7 @@ impl StringSexp {
     /// // `str_sexp` is c("a", "b", "c")
     /// assert_eq!(str_sexp.to_vec(), vec!["a", "b", "c"]);
     /// ```
-    pub fn to_vec(&self) -> Vec<&'static str> {
+    pub fn to_vec(&self) -> Vec<&str> {
         self.iter().collect()
     }
 }
@@ -81,7 +81,7 @@ impl OwnedStringSexp {
     }
 
     /// Copies the underlying data of the SEXP into a new `Vec`.
-    pub fn to_vec(&self) -> Vec<&'static str> {
+    pub fn to_vec(&self) -> Vec<&str> {
         self.iter().collect()
     }
 
@@ -375,20 +375,18 @@ pub struct StringSexpIter<'a> {
     len: usize,
 }
 
-impl Iterator for StringSexpIter<'_> {
-    // The lifetime here is 'static, not 'a, in the assumption that strings in
-    // `R_StringHash`, the global `CHARSXP` cache, won't be deleted during the R
-    // session.
+impl<'a> Iterator for StringSexpIter<'a> {
+    // The lifetime `'a` is tied to the borrow of the `StringSexp` /
+    // `OwnedStringSexp` (not `'static`), because R garbage-collects a `CHARSXP`
+    // from `R_StringHash` once nothing refers to it.
     //
-    // Note that, in order to stick with 'static lifetime, I can't use
-    // `Rf_translateCharUTF8()` here because it doesn't use `R_StringHash` and
-    // allocates the string on R's side, which means it's not guaranteed to stay
-    // during the whole R session.
+    // Note that we use `R_CHAR()` directly rather than `Rf_translateCharUTF8()`
+    // because `Rf_translateCharUTF8()` allocates on R's `R_alloc()` stack.
     //
     // cf.)
     // - https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
     // - https://github.com/wch/r-source/blob/023ada039c86bf9b65983a71110c586b5994e18d/src/main/sysutils.c#L1284-L1296
-    type Item = &'static str;
+    type Item = &'a str;
 
     fn next(&mut self) -> Option<Self::Item> {
         let i = self.i;

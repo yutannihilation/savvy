@@ -1,6 +1,13 @@
 # Changelog
 
 <!-- next-header -->
+## [Unreleased] (ReleaseDate)
+
+### Breaking changes
+
+- String slices (`&str`) returned from `StringSexp::iter()`, `StringSexp::to_vec()`, `OwnedStringSexp::iter()`, `OwnedStringSexp::to_vec()`, `get_class()`, `get_names()`, `ListSexp::names_iter()`, `OwnedListSexp::names_iter()`, and `ListSexp::iter()` now borrow from `&self` instead of returning `&'static str`. Previously, R's garbage collector could free an unreferenced `CHARSXP` while a stored `&'static str` was still alive (use-after-free in safe Rust) (#494).
+- Replaced `TryFrom<Sexp> for &str` with `TryFrom<&Sexp> for &str` so scalar `&str` conversions also tie their lifetime to the `Sexp` borrow (#494).
+
 ## [v0.11.1] (2026-12-29)
 
 This release focuses on fixing a CRAN check NOTE on R-devel and Windows build/runtime failures with Rust >= 1.100 and >= 1.101. Because `savvy-cli update` only regenerates the C/R wrapper files and does not modify build templates, existing packages need both an automatic binding update and manual updates to their Windows build files:

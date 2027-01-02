@@ -8,8 +8,8 @@ use savvy_ffi::{
 
 use crate::{
     EnvironmentSexp, ExternalPointerSexp, FunctionSexp, IntegerSexp, ListSexp, LogicalSexp,
-    NullSexp, ObjSexp, OwnedIntegerSexp, OwnedLogicalSexp, OwnedRawSexp, OwnedRealSexp,
-    OwnedStringSexp, RawSexp, RealSexp, StringSexp,
+    NotAvailableValue, NullSexp, ObjSexp, OwnedIntegerSexp, OwnedLogicalSexp, OwnedRawSexp,
+    OwnedRealSexp, OwnedStringSexp, RawSexp, RealSexp, StringSexp,
 };
 
 #[cfg(feature = "complex")]
@@ -380,25 +380,14 @@ impl Sexp {
         }
     }
 
-    unsafe fn get_string_attrib_by_symbol(&self, attr: SEXP) -> Option<Vec<&'static str>> {
-        let sexp = unsafe { savvy_ffi::Rf_getAttrib(self.0, attr) };
-
-        if sexp == unsafe { savvy_ffi::R_NilValue } {
-            None
-        // Bravely assume the "class" attribute is always a valid STRSXP.
-        } else {
-            Some(crate::StringSexp(sexp).iter().collect())
-        }
-    }
-
     /// Returns the S3 class.
-    pub fn get_class(&self) -> Option<Vec<&'static str>> {
-        unsafe { self.get_string_attrib_by_symbol(savvy_ffi::R_ClassSymbol) }
+    pub fn get_class(&self) -> Option<Vec<&str>> {
+        unsafe { crate::sexp::get_class_from_sexp(&self.0) }
     }
 
     /// Returns the names.
-    pub fn get_names(&self) -> Option<Vec<&'static str>> {
-        unsafe { self.get_string_attrib_by_symbol(savvy_ffi::R_NamesSymbol) }
+    pub fn get_names(&self) -> Option<Vec<&str>> {
+        unsafe { crate::sexp::get_names_from_sexp(&self.0) }
     }
 
     /// Returns the dimension.
@@ -464,6 +453,35 @@ impl Sexp {
     }
 }
 
+pub(crate) unsafe fn get_string_attrib_by_symbol(value: &SEXP, attr: SEXP) -> Option<Vec<&str>> {
+    let sexp = unsafe { savvy_ffi::Rf_getAttrib(*value, attr) };
+
+    if sexp == unsafe { savvy_ffi::R_NilValue } {
+        None
+    // Bravely assume the attribute is always a valid STRSXP.
+    } else {
+        let len = unsafe { Rf_xlength(sexp) as usize };
+        let mut out = Vec::with_capacity(len);
+        for i in 0..len {
+            let e = unsafe { savvy_ffi::STRING_ELT(sexp, i as _) };
+            if e == unsafe { savvy_ffi::R_NaString } {
+                out.push(<&str>::na());
+            } else {
+                out.push(unsafe { crate::sexp::utils::charsxp_to_str(e) });
+            }
+        }
+        Some(out)
+    }
+}
+
+pub(crate) unsafe fn get_names_from_sexp(value: &SEXP) -> Option<Vec<&str>> {
+    unsafe { get_string_attrib_by_symbol(value, savvy_ffi::R_NamesSymbol) }
+}
+
+pub(crate) unsafe fn get_class_from_sexp(value: &SEXP) -> Option<Vec<&str>> {
+    unsafe { get_string_attrib_by_symbol(value, savvy_ffi::R_ClassSymbol) }
+}
+
 pub(crate) unsafe fn get_dim_from_sexp(value: &SEXP) -> Option<&[i32]> {
     let dim_sexp = unsafe { Rf_getAttrib(*value, savvy_ffi::R_DimSymbol) };
 
@@ -523,13 +541,16 @@ macro_rules! impl_common_sexp_ops {
             }
 
             /// Returns the names.
-            pub fn get_names(&self) -> Option<Vec<&'static str>> {
-                crate::Sexp(self.inner()).get_names()
+            pub fn get_names(&self) -> Option<Vec<&str>> {
+                // In order to maintain the lifetime, this cannot rely on the
+                // Sexp's method. Otherwise, you'll see the "cannot return
+                // reference to temporary value" error.
+                unsafe { crate::sexp::get_names_from_sexp(self.inner_ref()) }
             }
 
             /// Returns the S3 class.
-            pub fn get_class(&self) -> Option<Vec<&'static str>> {
-                crate::Sexp(self.inner()).get_class()
+            pub fn get_class(&self) -> Option<Vec<&str>> {
+                unsafe { crate::sexp::get_class_from_sexp(self.inner_ref()) }
             }
 
             /// Returns the dimension.
@@ -577,13 +598,16 @@ macro_rules! impl_common_sexp_ops_owned {
             }
 
             /// Returns the names.
-            pub fn get_names(&self) -> Option<Vec<&'static str>> {
-                crate::Sexp(self.inner()).get_names()
+            pub fn get_names(&self) -> Option<Vec<&str>> {
+                // In order to maintain the lifetime, this cannot rely on the
+                // Sexp's method. Otherwise, you'll see the "cannot return
+                // reference to temporary value" error.
+                unsafe { crate::sexp::get_names_from_sexp(self.inner_ref()) }
             }
 
             /// Returns the S3 class.
-            pub fn get_class(&self) -> Option<Vec<&'static str>> {
-                crate::Sexp(self.inner()).get_class()
+            pub fn get_class(&self) -> Option<Vec<&str>> {
+                unsafe { crate::sexp::get_class_from_sexp(self.inner_ref()) }
             }
 
             /// Returns the dimension.

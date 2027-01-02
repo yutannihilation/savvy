@@ -1,6 +1,8 @@
 test_that("optional arg works", {
   expect_equal(default_value_scalar(10L), 10L)
   expect_equal(default_value_scalar(), -1L)
+  expect_equal(default_value_str("hello"), "hello")
+  expect_equal(default_value_str(), "default")
   expect_equal(default_value_vec(1:10), 55L)
   expect_equal(default_value_vec(), -1L)
 

@@ -191,7 +191,7 @@ This is a bit costly. So, if the strings need to be referenced and updated
 frequently, probably you should avoid using `OwnedStringSexp` as a substitute of
 `Vec<String>`.
 
-### Encoding and `'static` lifetime
+### Encoding and lifetime
 
 While Rust's string is UTF-8, R's string is not guaranteed to be UTF-8. R
 provides `Rf_translateCharUTF8()` to convert the string to UTF-8. However, savvy
@@ -200,17 +200,20 @@ chose not to use it. There are two reasons:
 1. As of version 4.2.0, R uses UTF-8 as the native encoding even on Windows
    systems. While old Windows systems are not the case, I bravely assumes it's
    rare and time will solve.
-2. The result of `R_CHAR()` is the string stored in `R_StringHash`, [the global
-   `CHARSXP` cache][charsxp-cache]. In my understanding, this will never be
-   removed during the session. So, this allows savvy to mark the result `&str`
-   with `'static` lifetime. However, the result of `Rf_translateCharUTF8()` is
-   on an `R_alloc()`-ed memory ([code][Rf_translateCharUTF8]), which can be
-   claimed by GC.
-   
-In short, in order to stick with `'static` lifetime for the sake of simplicity,
-I decided to neglect relatively-rare case. Note that, invalid UTF-8 charactars
-are rejected (= currently, silently replaced with `""`) by `CStr`, so it's not
-very unsafe.
+2. The result of `R_CHAR()` points directly to the string stored in the
+   `CHARSXP` without allocating on R's `R_alloc()` stack (unlike
+   `Rf_translateCharUTF8()`, [code][Rf_translateCharUTF8]).
+
+Note that invalid UTF-8 characters are rejected (= currently, silently replaced
+with `""`) by `CStr`, so it's not very unsafe.
+
+Because R garbage-collects a `CHARSXP` from [the global `CHARSXP`
+cache][charsxp-cache] once nothing refers to it, `&str` values returned by
+`StringSexp::iter()`, `StringSexp::to_vec()`, `get_names()`, `get_class()`,
+`ListSexp::names_iter()`, and `<&str>::try_from(&Sexp)` borrow from the
+underlying SEXP rather than having a `'static` lifetime. If you need to store a
+string beyond the lifetime of the SEXP (for example, in a `#[savvy]` struct),
+convert it to an owned `String` (e.g., via `.to_string()`).
 
 [charsxp-cache]: https://cran.r-project.org/doc/manuals/r-devel/R-ints.html#The-CHARSXP-cache
 [Rf_translateCharUTF8]: https://github.com/wch/r-source/blob/c3423d28830acbbbf7b38daa58f436fb06d91381/src/main/sysutils.c#L1284-L1296

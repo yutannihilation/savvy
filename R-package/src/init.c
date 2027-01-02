@@ -129,6 +129,11 @@ SEXP savvy_default_value_scalar__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_default_value_str__impl(SEXP c_arg__x) {
+    SEXP res = savvy_default_value_str__ffi(c_arg__x);
+    return handle_result(res);
+}
+
 SEXP savvy_default_value_struct__impl(SEXP c_arg__x) {
     SEXP res = savvy_default_value_struct__ffi(c_arg__x);
     return handle_result(res);
@@ -825,6 +830,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_call_with_args__impl", (DL_FUNC) &savvy_call_with_args__impl, 1},
     {"savvy_default_value_enum__impl", (DL_FUNC) &savvy_default_value_enum__impl, 1},
     {"savvy_default_value_scalar__impl", (DL_FUNC) &savvy_default_value_scalar__impl, 1},
+    {"savvy_default_value_str__impl", (DL_FUNC) &savvy_default_value_str__impl, 1},
     {"savvy_default_value_struct__impl", (DL_FUNC) &savvy_default_value_struct__impl, 1},
     {"savvy_default_value_vec__impl", (DL_FUNC) &savvy_default_value_vec__impl, 1},
     {"savvy_do_call__impl", (DL_FUNC) &savvy_do_call__impl, 2},

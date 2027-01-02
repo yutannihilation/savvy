@@ -37,7 +37,10 @@ pub(crate) unsafe fn str_to_charsxp(v: &str) -> crate::error::Result<SEXP> {
 }
 
 // This doesn't handle NA.
-pub(crate) unsafe fn charsxp_to_str(v: SEXP) -> &'static str {
+//
+// Safety: `v` must be a valid `CHARSXP` that remains protected/alive for at
+// least `'a`.
+pub(crate) unsafe fn charsxp_to_str<'a>(v: SEXP) -> &'a str {
     unsafe {
         // I bravely assume all strings are valid UTF-8 and don't use
         // `Rf_translateCharUTF8()`!

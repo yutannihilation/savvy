@@ -86,6 +86,9 @@ pub unsafe fn get_altrep_class_name(x: SEXP) -> crate::error::Result<&'static st
     }
 
     let class_name_symbol = unsafe { R_altrep_class_name(x) };
+    // Safety: `class_name_symbol` is a `SYMSXP` in R's global symbol table,
+    // which is never garbage-collected during an R session, so its `PRINTNAME`
+    // `CHARSXP` stays alive for `'static`.
     Ok(unsafe { charsxp_to_str(PRINTNAME(class_name_symbol)) })
 }
 
@@ -100,6 +103,9 @@ pub unsafe fn get_altrep_package_name(x: SEXP) -> crate::error::Result<&'static 
     }
 
     let class_name_symbol = unsafe { R_altrep_class_package(x) };
+    // Safety: `class_name_symbol` is a `SYMSXP` in R's global symbol table,
+    // which is never garbage-collected during an R session, so its `PRINTNAME`
+    // `CHARSXP` stays alive for `'static`.
     Ok(unsafe { charsxp_to_str(PRINTNAME(class_name_symbol)) })
 }
 
