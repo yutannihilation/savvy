@@ -83,10 +83,10 @@ impl TryFrom<Sexp> for u8 {
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use crate::{OwnedIntegerSexp, OwnedStringSexp, Sexp};
-
     #[test]
     fn test_try_from_str() -> crate::Result<()> {
+        use crate::{OwnedIntegerSexp, OwnedStringSexp, Sexp};
+
         let s = OwnedStringSexp::try_from_scalar("hello")?;
         let sexp: Sexp = s.as_read_only().into();
         let val = <&str>::try_from(&sexp)?;

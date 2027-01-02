@@ -105,7 +105,7 @@ pub fn panic_hook(panic_info: &PanicHookInfo) {
 
     crate::io::r_eprint(
         &format!(
-            "panic occured!
+            "panic occurred!
 
 Original message:
 {panic_info_indented}
@@ -122,11 +122,7 @@ Backtrace:
 // cutting the uninteresting part.
 #[cfg(debug_assertions)]
 fn get_backtrace() -> String {
-    let show_full = if let Ok(v) = std::env::var("RUST_BACKTRACE") {
-        &v == "1"
-    } else {
-        false
-    };
+    let show_full = matches!(std::env::var("RUST_BACKTRACE").as_deref(), Ok("1" | "full"));
 
     // Forcibly captures a full backtrace regardless of RUST_BACKTRACE
     let bt = std::backtrace::Backtrace::force_capture().to_string();

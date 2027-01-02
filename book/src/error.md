@@ -96,7 +96,7 @@ what was happening.
 
 ```r
 must_panic()
-#> panic occured!
+#> panic occurred!
 #> 
 #> Original message:
 #>     panicked at src\error_handling.rs:33:13:
