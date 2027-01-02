@@ -94,6 +94,13 @@ pub unsafe fn get_external_pointer_addr(
 /// here, but they are integers, so it's fine to pass the same one twice.
 /// `NULL` (for `Option<...>`) is also not an external pointer, so passing `NULL`
 /// twice is allowed.
+///
+/// Note that this pairwise check only catches direct aliasing between
+/// user-defined type arguments of a single `#[savvy]` call. It does not catch
+/// indirect aliasing such as re-entrancy via R callbacks (`FunctionSexp::call`,
+/// `eval_parse_text`) or extracting `&T` / `&mut T` manually from a container
+/// `Sexp` (e.g. `ListSexp`).
+#[inline]
 pub fn assert_not_aliased(x: SEXP, y: SEXP) -> crate::error::Result<()> {
     if x == y && Sexp(x).is_external_pointer() {
         return Err(crate::savvy_err!(

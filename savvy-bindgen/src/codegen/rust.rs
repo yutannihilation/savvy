@@ -6,6 +6,11 @@ use crate::{SavvyFn, SavvyFnType};
 impl SavvyFn {
     /// Generates the checks that the same object is not passed to multiple
     /// arguments when at least one of them requires exclusive access.
+    ///
+    /// Note that this intentionally only checks direct pairs of user-defined
+    /// type arguments (including `self`); indirect aliasing (e.g. re-entrancy
+    /// through an R callback or manual `TryFrom<Sexp>` extraction from a
+    /// container `Sexp`) is not tracked.
     fn generate_alias_checks(&self) -> Vec<syn::Stmt> {
         let mut objs: Vec<(syn::Ident, bool)> = Vec::new();
 
