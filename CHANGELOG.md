@@ -5,8 +5,16 @@
 
 ### Breaking changes
 
-- String slices (`&str`) returned from `StringSexp::iter()`, `StringSexp::to_vec()`, `OwnedStringSexp::iter()`, `OwnedStringSexp::to_vec()`, `get_class()`, `get_names()`, `ListSexp::names_iter()`, `OwnedListSexp::names_iter()`, and `ListSexp::iter()` now borrow from `&self` instead of returning `&'static str`. Previously, R's garbage collector could free an unreferenced `CHARSXP` while a stored `&'static str` was still alive (use-after-free in safe Rust) (#494).
-- Replaced `TryFrom<Sexp> for &str` with `TryFrom<&Sexp> for &str` so scalar `&str` conversions also tie their lifetime to the `Sexp` borrow (#494).
+- The `&str` obtained from a SEXP no longer has the `'static` lifetime, but borrows the SEXP wrapper. R can garbage-collect the string once nothing on R's side refers to it, so storing the `&'static str` led to use-after-free in safe Rust (#494). This affects:
+
+  - `iter()` and `to_vec()` of `StringSexp` and `OwnedStringSexp`
+  - `names_iter()` and `iter()` of `ListSexp` and `OwnedListSexp`
+  - `get_names()` and `get_class()` of all types
+  - `&str` arguments of `#[savvy]` functions, which can no longer be `&'static str`
+
+  If you see a compile error like "`x` does not live long enough", convert the value to `String` via `.to_string()`.
+
+- `&str` now implements `TryFrom<&Sexp>` instead of `TryFrom<Sexp>`. Please replace `<&str>::try_from(x)` with `<&str>::try_from(&x)` (#494).
 
 ## [v0.11.1] (2026-12-29)
 
