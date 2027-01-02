@@ -278,10 +278,7 @@ pub fn register_altreal_class<T: AltReal>(
         let sum: f64 = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
             let mut result = 0.0;
             let slice = unsafe {
-                std::slice::from_raw_parts(
-                    REAL(materialized) as *mut f64,
-                    Rf_xlength(materialized) as _,
-                )
+                std::slice::from_raw_parts(REAL(materialized), Rf_xlength(materialized) as _)
             };
             for &x in slice {
                 if x.is_na() {
@@ -324,8 +321,7 @@ pub fn register_altreal_class<T: AltReal>(
 
         let result = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
             let mut result = f64::INFINITY;
-            let slice =
-                unsafe { std::slice::from_raw_parts(REAL(materialized) as *mut f64, len as _) };
+            let slice = unsafe { std::slice::from_raw_parts(REAL(materialized), len as _) };
             for &x in slice {
                 if x.is_na() {
                     if na_rm {
@@ -368,8 +364,7 @@ pub fn register_altreal_class<T: AltReal>(
 
         let result = if let Some(materialized) = get_materialized_sexp::<T>(&mut x, false) {
             let mut result = f64::NEG_INFINITY;
-            let slice =
-                unsafe { std::slice::from_raw_parts(REAL(materialized) as *mut f64, len as _) };
+            let slice = unsafe { std::slice::from_raw_parts(REAL(materialized), len as _) };
             for &x in slice {
                 if x.is_na() {
                     if na_rm {

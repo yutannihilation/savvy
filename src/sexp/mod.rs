@@ -196,7 +196,7 @@ impl Sexp {
         impl_sexp_type_assert!(self, REALSXP)
     }
 
-    /// Returns error when the SEXP is not an complex pointer.
+    /// Returns error when the SEXP is not a complex vector.
     #[cfg(feature = "complex")]
     pub fn assert_complex(&self) -> crate::error::Result<()> {
         impl_sexp_type_assert!(self, CPLXSXP)
@@ -232,7 +232,7 @@ impl Sexp {
         impl_sexp_type_assert!(self, CLOSXP)
     }
 
-    /// Returns error when the SEXP is not a function.
+    /// Returns error when the SEXP is not an environment.
     pub fn assert_environment(&self) -> crate::error::Result<()> {
         impl_sexp_type_assert!(self, ENVSXP)
     }
@@ -374,7 +374,6 @@ impl Sexp {
 
         if attr_sexp == unsafe { savvy_ffi::R_NilValue } {
             Ok(None)
-        // Bravely assume the "class" attribute is always a valid STRSXP.
         } else {
             Ok(Some(Sexp(attr_sexp)))
         }
@@ -667,10 +666,10 @@ pub(crate) use impl_common_sexp_ops_owned;
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use crate::{Error, NotAvailableValue, OwnedIntegerSexp};
-
     #[test]
     fn test_string_attributes() -> crate::Result<()> {
+        use crate::{NotAvailableValue, OwnedIntegerSexp};
+
         let mut x = OwnedIntegerSexp::try_from_slice([1, 2])?;
         assert_eq!(x.get_names(), None);
         x.set_names(["a", <&str>::na()])?;
@@ -684,6 +683,8 @@ mod test {
 
     #[test]
     fn test_set_dim() -> crate::Result<()> {
+        use crate::{Error, OwnedIntegerSexp};
+
         let mut x = OwnedIntegerSexp::new(6)?;
         x.set_dim(&[2, 3])?;
         assert_eq!(x.get_dim(), Some(&[2, 3][..]));

@@ -86,9 +86,6 @@ impl std::fmt::Display for ErrorImpl {
     }
 }
 
-unsafe impl Send for ErrorImpl {}
-unsafe impl Sync for ErrorImpl {}
-
 impl std::error::Error for ErrorImpl {}
 
 impl From<Error> for Box<dyn std::error::Error + 'static> {
@@ -126,7 +123,7 @@ where
 #[cfg(feature = "use-custom-error")]
 impl From<Box<dyn std::error::Error>> for Error {
     fn from(e: Box<dyn std::error::Error>) -> Error {
-        Error::new(&e.to_string())
+        Error::new(e)
     }
 }
 
@@ -136,7 +133,7 @@ impl From<Box<dyn std::error::Error>> for Error {
 #[cfg(feature = "use-custom-error")]
 impl From<std::convert::Infallible> for Error {
     fn from(value: std::convert::Infallible) -> Self {
-        Self::new(value)
+        match value {}
     }
 }
 

@@ -453,11 +453,10 @@ impl IndexMut<usize> for OwnedRawSexp {
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use super::OwnedRawSexp;
-    use crate::NotAvailableValue;
-
     #[test]
     fn test_raw() -> crate::Result<()> {
+        use super::OwnedRawSexp;
+
         let mut x = OwnedRawSexp::new(3)?;
         assert_eq!(x.as_slice(), &[0, 0, 0]);
 

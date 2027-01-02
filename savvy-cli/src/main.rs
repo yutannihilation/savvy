@@ -501,10 +501,7 @@ savvy = "*""#,
     write_file(&path.join(PATH_CLEANUP), &generate_cleanup());
 
     write_file(
-        &path.join(format!(
-            "src/{}-win.def",
-            &pkg_metadata.package_name_for_r()
-        )),
+        &path.join(format!("src/{}-win.def", pkg_metadata.package_name_for_r())),
         &generate_win_def(&pkg_metadata.package_name_for_r()),
     );
     write_file(

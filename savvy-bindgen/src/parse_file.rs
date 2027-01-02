@@ -375,7 +375,7 @@ fn parse_doctests<T: AsRef<str>>(lines: &[T], label: &str, location: &str) -> Ve
                     });
                 }
 
-                code_block.truncate(0);
+                code_block.clear();
 
                 // reset
                 in_code_block = false;

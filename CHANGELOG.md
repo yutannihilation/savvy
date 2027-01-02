@@ -33,6 +33,7 @@
 ### Minor improvements
 
 - Fix misleading error messages and CLI help texts (#493).
+- Show the full backtrace when `RUST_BACKTRACE=full` (in addition to `RUST_BACKTRACE=1`) and fix a typo in the panic message (#503).
 
 ## [v0.11.1] (2026-12-29)
 
