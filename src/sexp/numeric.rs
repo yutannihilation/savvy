@@ -123,13 +123,13 @@ impl NumericSexp {
     }
 
     /// Returns the names.
-    pub fn get_names(&self) -> Option<Vec<&'static str>> {
-        crate::Sexp(self.inner()).get_names()
+    pub fn get_names(&self) -> Option<Vec<&str>> {
+        unsafe { crate::sexp::get_names_from_sexp(self.inner_ref()) }
     }
 
     /// Returns the S3 class.
-    pub fn get_class(&self) -> Option<Vec<&'static str>> {
-        crate::Sexp(self.inner()).get_class()
+    pub fn get_class(&self) -> Option<Vec<&str>> {
+        unsafe { crate::sexp::get_class_from_sexp(self.inner_ref()) }
     }
 
     /// Returns the dimension.

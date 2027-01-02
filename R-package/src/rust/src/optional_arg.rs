@@ -8,6 +8,11 @@ fn default_value_scalar(x: Option<i32>) -> savvy::Result<Sexp> {
 }
 
 #[savvy]
+fn default_value_str(x: Option<&str>) -> savvy::Result<Sexp> {
+    x.unwrap_or("default").try_into()
+}
+
+#[savvy]
 fn default_value_vec(x: Option<IntegerSexp>) -> savvy::Result<Sexp> {
     if let Some(x) = x {
         x.iter().sum::<i32>().try_into()

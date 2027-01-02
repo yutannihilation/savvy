@@ -16,6 +16,7 @@ SEXP savvy_altstring__ffi(void);
 SEXP savvy_call_with_args__ffi(SEXP c_arg__fun);
 SEXP savvy_default_value_enum__ffi(SEXP c_arg__x);
 SEXP savvy_default_value_scalar__ffi(SEXP c_arg__x);
+SEXP savvy_default_value_str__ffi(SEXP c_arg__x);
 SEXP savvy_default_value_struct__ffi(SEXP c_arg__x);
 SEXP savvy_default_value_vec__ffi(SEXP c_arg__x);
 SEXP savvy_do_call__ffi(SEXP c_arg__fun, SEXP c_arg__args);

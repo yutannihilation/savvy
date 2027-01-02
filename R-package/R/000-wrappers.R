@@ -134,6 +134,11 @@ NULL
 }
 
 
+`default_value_str` <- function(`x` = NULL) {
+  .Call(savvy_default_value_str__impl, `x`)
+}
+
+
 `default_value_struct` <- function(`x` = NULL) {
   `x` <- .savvy_extract_ptr(`x`, "savvyExamples::FooWithDefault")
   .Call(savvy_default_value_struct__impl, `x`)
