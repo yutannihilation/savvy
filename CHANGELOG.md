@@ -22,6 +22,7 @@
 - `eval_parse_text()` now returns an error if the input contains a NUL character, instead of panicking (#502).
 - Passing the same object to multiple arguments (including `self`) is now an error if at least one of them is `&mut T` or `T` (e.g., `x$merge(x)` for `fn merge(&mut self, other: &Foo)`). Previously, this was undefined behavior and could read freed memory. Passing the same object is still allowed when all arguments are `&T` (#498).
 - `r_println!()` and `r_eprintln!()` without arguments now print a line break instead of nothing, and `savvy_err!()` without arguments is now a compile error (#501).
+- `savvy-cli update` now errors with a fix suggestion when it encounters qualified attributes such as `#[savvy::savvy]` or `#[savvy::savvy_init]` (#487).
 
 ### Minor improvements
 
