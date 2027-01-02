@@ -658,3 +658,21 @@ macro_rules! impl_common_sexp_ops_owned {
 
 pub(crate) use impl_common_sexp_ops;
 pub(crate) use impl_common_sexp_ops_owned;
+
+#[cfg(feature = "savvy-test")]
+mod test {
+    use crate::{NotAvailableValue, OwnedIntegerSexp};
+
+    #[test]
+    fn test_string_attributes() -> crate::Result<()> {
+        let mut x = OwnedIntegerSexp::try_from_slice([1, 2])?;
+        assert_eq!(x.get_names(), None);
+        x.set_names(["a", <&str>::na()])?;
+        x.set_class(["foo", "bar"])?;
+        assert_eq!(x.get_names(), Some(vec!["a", <&str>::na()]));
+        assert!(x.get_names().unwrap()[1].is_na());
+        assert_eq!(x.get_class(), Some(vec!["foo", "bar"]));
+
+        Ok(())
+    }
+}
