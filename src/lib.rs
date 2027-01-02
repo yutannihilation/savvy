@@ -87,7 +87,8 @@ use std::os::raw::c_char;
 pub use error::{Error, Result};
 pub use sexp::environment::EnvironmentSexp;
 pub use sexp::external_pointer::{
-    get_external_pointer_addr, take_external_pointer_value, ExternalPointerSexp, IntoExtPtrSexp,
+    assert_not_aliased, get_external_pointer_addr, take_external_pointer_value,
+    ExternalPointerSexp, IntoExtPtrSexp,
 };
 pub use sexp::function::{FunctionArgs, FunctionSexp};
 pub use sexp::integer::{IntegerSexp, OwnedIntegerSexp};

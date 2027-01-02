@@ -52,10 +52,12 @@ SEXP savvy_init_logger__ffi(DllInfo* c_arg__dll_info);
 SEXP savvy_is_built_with_debug__ffi(void);
 SEXP savvy_is_numeric__ffi(SEXP c_arg__x);
 SEXP savvy_is_obj__ffi(SEXP c_arg__x);
+SEXP savvy_is_same_foo_enum__ffi(SEXP c_arg__x, SEXP c_arg__y);
 SEXP savvy_is_scalar_na__ffi(SEXP c_arg__x);
 SEXP savvy_list_with_names_and_values__ffi(void);
 SEXP savvy_list_with_no_names__ffi(void);
 SEXP savvy_list_with_no_values__ffi(void);
+SEXP savvy_merge_int_bag__ffi(SEXP c_arg__x, SEXP c_arg__y);
 SEXP savvy_must_panic__ffi(void);
 SEXP savvy_new_bool__ffi(SEXP c_arg__size);
 SEXP savvy_new_complex__ffi(SEXP c_arg__size);
@@ -110,6 +112,7 @@ SEXP savvy_set_names_int__ffi(void);
 SEXP savvy_set_var_in_env__ffi(SEXP c_arg__name, SEXP c_arg__value, SEXP c_arg__env);
 SEXP savvy_sum_int__ffi(SEXP c_arg__x);
 SEXP savvy_sum_real__ffi(SEXP c_arg__x);
+SEXP savvy_swap_optional_int_bags__ffi(SEXP c_arg__x, SEXP c_arg__y);
 SEXP savvy_times_any_int__ffi(SEXP c_arg__x, SEXP c_arg__y);
 SEXP savvy_times_any_real__ffi(SEXP c_arg__x, SEXP c_arg__y);
 SEXP savvy_times_two_int__ffi(SEXP c_arg__x);
@@ -129,6 +132,10 @@ SEXP savvy_usize_to_string__ffi(SEXP c_arg__x);
 SEXP savvy_usize_to_string_scalar__ffi(SEXP c_arg__x);
 SEXP savvy_var_exists_in_env__ffi(SEXP c_arg__name, SEXP c_arg__env);
 
+// methods and associated functions for EmptyBag
+SEXP savvy_EmptyBag_merge__ffi(SEXP self__, SEXP c_arg__other);
+SEXP savvy_EmptyBag_new__ffi(void);
+
 // methods and associated functions for FooEnum
 SEXP savvy_FooEnum_print__ffi(SEXP self__);
 
@@ -136,6 +143,17 @@ SEXP savvy_FooEnum_print__ffi(SEXP self__);
 SEXP savvy_FooWithDefault_default_value_associated_fn__ffi(SEXP c_arg__x);
 SEXP savvy_FooWithDefault_default_value_method__ffi(SEXP self__, SEXP c_arg__x);
 SEXP savvy_FooWithDefault_new__ffi(SEXP c_arg__default_value);
+
+// methods and associated functions for IntBag
+SEXP savvy_IntBag_consume_with_ref__ffi(SEXP self__, SEXP c_arg__other);
+SEXP savvy_IntBag_len__ffi(SEXP self__);
+SEXP savvy_IntBag_merge__ffi(SEXP self__, SEXP c_arg__other);
+SEXP savvy_IntBag_merge_optional__ffi(SEXP self__, SEXP c_arg__other);
+SEXP savvy_IntBag_new__ffi(SEXP c_arg__n);
+SEXP savvy_IntBag_same_len__ffi(SEXP self__, SEXP c_arg__other);
+SEXP savvy_IntBag_same_len_consume__ffi(SEXP self__, SEXP c_arg__other);
+SEXP savvy_IntBag_swap__ffi(SEXP self__, SEXP c_arg__other);
+SEXP savvy_IntBag_swap_optional__ffi(SEXP self__, SEXP c_arg__other);
 
 // methods and associated functions for Person
 SEXP savvy_Person_another_person__ffi(SEXP self__);

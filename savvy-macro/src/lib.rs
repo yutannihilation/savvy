@@ -140,12 +140,16 @@ mod tests {
     use prettyplease::unparse;
     use syn::parse_quote;
 
+    fn format_lines(item_fn: &syn::ItemFn) -> Vec<String> {
+        let formatted = unparse(&parse_quote!(#item_fn));
+        formatted.lines().map(|l| l.to_string()).collect()
+    }
+
     fn assert_snapshot_inner(orig: syn::ItemFn) {
         let result = SavvyFn::from_fn(&orig, false)
             .expect("Failed to parse a function")
             .generate_inner_fn();
-        let formatted = unparse(&parse_quote!(#result));
-        let lines = formatted.lines().collect::<Vec<&str>>();
+        let lines = format_lines(&result);
         insta::assert_yaml_snapshot!(lines);
     }
 
@@ -199,12 +203,48 @@ mod tests {
         ));
     }
 
+    fn assert_snapshot_inner_impl(orig: &syn::ItemImpl) {
+        for item_fn in SavvyImpl::new(orig).expect("Failed to parse an impl").fns {
+            let result = item_fn.generate_inner_fn();
+            let lines = format_lines(&result);
+            insta::assert_yaml_snapshot!(lines);
+        }
+    }
+
+    // If one of the arguments is `&mut T` or `T`, the generated code must check
+    // the same object is not passed to another argument.
+    #[test]
+    fn test_generate_inner_fn_alias_checks() {
+        assert_snapshot_inner_impl(&parse_quote!(
+            #[savvy]
+            impl Foo {
+                // checked
+                fn ref_mut_and_ref(&mut self, other: &Foo) -> savvy::Result<()> {
+                    Ok(())
+                }
+                fn ref_and_owned(&self, other: Foo) -> savvy::Result<()> {
+                    Ok(())
+                }
+                // only the pairs that contain `y` are checked
+                fn associated(x: &Foo, y: &mut Foo, z: Option<&Foo>) -> savvy::Result<()> {
+                    Ok(())
+                }
+                // not checked
+                fn ref_and_ref(&self, other: &Foo) -> savvy::Result<()> {
+                    Ok(())
+                }
+                fn ref_mut_only(&mut self, x: &str, y: RealSexp) -> savvy::Result<()> {
+                    Ok(())
+                }
+            }
+        ));
+    }
+
     fn assert_snapshot_ffi(orig: syn::ItemFn) {
         let result = SavvyFn::from_fn(&orig, false)
             .expect("Failed to parse an impl")
             .generate_ffi_fn();
-        let formatted = unparse(&parse_quote!(#result));
-        let lines = formatted.lines().collect::<Vec<&str>>();
+        let lines = format_lines(&result);
         insta::assert_yaml_snapshot!(lines);
     }
 
@@ -236,8 +276,7 @@ mod tests {
     fn assert_snapshot_ffi_impl(orig: &syn::ItemImpl) {
         for item_fn in SavvyImpl::new(orig).expect("Failed to parse an impl").fns {
             let result = item_fn.generate_ffi_fn();
-            let formatted = unparse(&parse_quote!(#result));
-            let lines = formatted.lines().collect::<Vec<&str>>();
+            let lines = format_lines(&result);
             insta::assert_yaml_snapshot!(lines);
         }
     }

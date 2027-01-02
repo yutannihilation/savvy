@@ -222,6 +222,22 @@ impl SavvyFnArg {
         )
     }
 
+    /// Returns true if the argument needs exclusive access to the underlying
+    /// object, i.e., `&mut T` or `T` (including `Option<&mut T>` and `Option<T>`).
+    pub(crate) fn is_exclusive(&self) -> bool {
+        match &self.ty.category {
+            SavvyInputTypeCategory::UserDefinedType => true,
+            SavvyInputTypeCategory::UserDefinedTypeRef => matches!(
+                &self.ty.ty_orig,
+                syn::Type::Reference(syn::TypeReference {
+                    mutability: Some(_),
+                    ..
+                })
+            ),
+            _ => false,
+        }
+    }
+
     pub fn ty_string(&self) -> String {
         self.ty.ty_str.clone()
     }
