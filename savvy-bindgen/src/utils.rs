@@ -1,13 +1,34 @@
-/// Recognize bare markers and their canonical, optionally absolute crate paths.
-pub(crate) fn is_savvy_attr(attr: &syn::Attribute, name: &str) -> bool {
+/// Recognize a qualified `savvy` attribute such as `#[savvy::savvy]`,
+/// `#[::savvy::savvy]`, `#[savvy::savvy_init]`, or `#[::savvy::savvy_init]`.
+///
+/// Returns `(used_path, bare_name)` when matched, e.g. `("savvy::savvy", "savvy")`
+/// or `("::savvy::savvy_init", "savvy_init")`.
+pub(crate) fn find_qualified_savvy_attr(attr: &syn::Attribute) -> Option<(String, &'static str)> {
+    if !matches!(attr.style, syn::AttrStyle::Outer) {
+        return None;
+    }
     let syn::Meta::Path(path) = &attr.meta else {
-        return false;
+        return None;
     };
-    matches!(attr.style, syn::AttrStyle::Outer)
-        && (path.is_ident(name)
-            || (path.segments.len() == 2
-                && path.segments[0].ident == "savvy"
-                && path.segments[1].ident == name))
+    if path.segments.len() != 2 || path.segments[0].ident != "savvy" {
+        return None;
+    }
+    if !path.segments[0].arguments.is_none() || !path.segments[1].arguments.is_none() {
+        return None;
+    }
+    let bare_name = if path.segments[1].ident == "savvy" {
+        "savvy"
+    } else if path.segments[1].ident == "savvy_init" {
+        "savvy_init"
+    } else {
+        return None;
+    };
+    let prefix = if path.leading_colon.is_some() {
+        "::"
+    } else {
+        ""
+    };
+    Some((format!("{prefix}savvy::{bare_name}"), bare_name))
 }
 
 pub fn extract_docs(attrs: &[syn::Attribute]) -> Vec<String> {

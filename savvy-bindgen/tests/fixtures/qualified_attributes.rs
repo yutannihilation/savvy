@@ -12,6 +12,11 @@ fn qualified() -> savvy::Result<()> {
     Ok(())
 }
 
+#[savvy::savvy_init]
+fn initialize_rel(_dll: *mut DllInfo) -> savvy::Result<()> {
+    Ok(())
+}
+
 #[::savvy::savvy_init]
 fn initialize(_dll: *mut DllInfo) -> savvy::Result<()> {
     Ok(())
@@ -19,6 +24,12 @@ fn initialize(_dll: *mut DllInfo) -> savvy::Result<()> {
 
 #[other::savvy]
 fn unrelated() {}
+
+#[other::savvy_init]
+fn unrelated_init() {}
+
+#[savvy::other]
+fn other_savvy_attr() {}
 
 #[::savvy::savvy]
 struct Example;
@@ -33,4 +44,11 @@ impl Example {
 #[savvy::savvy]
 enum Choice {
     First,
+}
+
+mod nested {
+    #[savvy::savvy]
+    fn inside_mod() -> savvy::Result<()> {
+        Ok(())
+    }
 }

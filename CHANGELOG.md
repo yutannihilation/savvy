@@ -5,7 +5,7 @@
 
 ### Bug fixes
 
-- `savvy-cli update` now generates wrappers for items annotated with `#[savvy::savvy]` and recognizes `#[savvy::savvy_init]` hooks (#487).
+- `savvy-cli update` now errors with a fix suggestion when it encounters qualified attributes such as `#[savvy::savvy]` or `#[savvy::savvy_init]` (#487).
 
 ## [v0.11.1] (2026-12-29)
 

@@ -352,7 +352,8 @@ fn update(path: &Path, rust_dir: &Option<PathBuf>) {
                 .collect::<Vec<String>>()
                 .join("\n");
 
-            panic!("Failed to parse files:\n{details}");
+            eprintln!("Failed to parse files:\n{details}");
+            std::process::exit(1);
         }
     };
 

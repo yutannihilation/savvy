@@ -1,5 +1,7 @@
+use syn::parse_quote;
+
 use super::savvy_fn::{SavvyFn, SavvyFnType};
-use crate::utils::{extract_docs, is_savvy_attr};
+use crate::utils::extract_docs;
 
 pub struct SavvyImpl {
     /// Doc comments
@@ -16,7 +18,7 @@ impl SavvyImpl {
     pub fn new(orig: &syn::ItemImpl) -> syn::Result<Self> {
         let mut attrs = orig.attrs.clone();
         // Remove #[savvy]
-        attrs.retain(|attr| !is_savvy_attr(attr, "savvy"));
+        attrs.retain(|attr| attr != &parse_quote!(#[savvy]));
         // Extract doc comments
         let docs = extract_docs(attrs.as_slice());
         let self_ty = orig.self_ty.as_ref();

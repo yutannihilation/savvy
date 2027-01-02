@@ -7,16 +7,18 @@ use syn::{ext::IdentExt, parse_quote};
 use crate::{
     extract_docs,
     ir::ParsedTestCase,
-    utils::{add_indent, is_savvy_attr},
-    ParsedResult, SavvyEnum, SavvyFn, SavvyImpl, SavvyStruct,
+    utils::{add_indent, find_qualified_savvy_attr},
+    ParsedResult, SavvyEnum, SavvyFn, SavvyImpl, SavvyParseError, SavvyStruct,
 };
 
 fn is_savvified(attrs: &[syn::Attribute]) -> bool {
-    attrs.iter().any(|attr| is_savvy_attr(attr, "savvy"))
+    attrs.iter().any(|attr| attr == &parse_quote!(#[savvy]))
 }
 
 fn is_savvified_init(attrs: &[syn::Attribute]) -> bool {
-    attrs.iter().any(|attr| is_savvy_attr(attr, "savvy_init"))
+    attrs
+        .iter()
+        .any(|attr| attr == &parse_quote!(#[savvy_init]))
 }
 
 pub fn read_file(path: &Path) -> String {
@@ -70,6 +72,7 @@ pub fn parse_file(path: &Path, mod_path: &[String]) -> ParsedResult {
         mod_path: mod_path.to_vec(),
         child_mods: Vec::new(),
         tests,
+        parse_errors: Vec::new(),
     };
 
     match syn::parse_str::<syn::File>(&file_content) {
@@ -90,9 +93,30 @@ pub fn parse_file(path: &Path, mod_path: &[String]) -> ParsedResult {
 }
 
 impl ParsedResult {
+    fn check_qualified_savvy_attrs(
+        &mut self,
+        attrs: &[syn::Attribute],
+        label: &str,
+        location: &str,
+    ) {
+        for attr in attrs {
+            if let Some((used_attr, suggested)) = find_qualified_savvy_attr(attr) {
+                self.parse_errors.push(SavvyParseError::QualifiedSavvyAttr {
+                    attr: used_attr,
+                    suggested: suggested.to_string(),
+                    label: label.to_string(),
+                    location: location.to_string(),
+                });
+            }
+        }
+    }
+
     fn parse_item(&mut self, item: &syn::Item, location: &str) {
         match item {
             syn::Item::Fn(item_fn) => {
+                let label = format!("fn {}", item_fn.sig.ident);
+                self.check_qualified_savvy_attrs(item_fn.attrs.as_slice(), &label, location);
+
                 if is_savvified(item_fn.attrs.as_slice()) {
                     self.bare_fns
                         .push(SavvyFn::from_fn(item_fn, false).expect("Failed to parse function"))
@@ -103,8 +127,6 @@ impl ParsedResult {
                         .push(SavvyFn::from_fn(item_fn, true).expect("Failed to parse function"))
                 }
 
-                let label = format!("fn {}", item_fn.sig.ident);
-
                 self.tests.append(&mut parse_doctests(
                     &extract_docs(&item_fn.attrs),
                     &label,
@@ -113,16 +135,17 @@ impl ParsedResult {
             }
 
             syn::Item::Impl(item_impl) => {
-                if is_savvified(item_impl.attrs.as_slice()) {
-                    self.impls
-                        .push(SavvyImpl::new(item_impl).expect("Failed to parse impl"))
-                }
-
                 let self_ty = match item_impl.self_ty.as_ref() {
                     syn::Type::Path(p) => p.path.segments.last().unwrap().ident.to_string(),
                     _ => "(unknown)".to_string(),
                 };
                 let label = format!("impl {self_ty}");
+                self.check_qualified_savvy_attrs(item_impl.attrs.as_slice(), &label, location);
+
+                if is_savvified(item_impl.attrs.as_slice()) {
+                    self.impls
+                        .push(SavvyImpl::new(item_impl).expect("Failed to parse impl"))
+                }
 
                 item_impl
                     .items
@@ -137,12 +160,13 @@ impl ParsedResult {
             }
 
             syn::Item::Struct(item_struct) => {
+                let label = format!("struct {}", item_struct.ident);
+                self.check_qualified_savvy_attrs(item_struct.attrs.as_slice(), &label, location);
+
                 if is_savvified(item_struct.attrs.as_slice()) {
                     self.structs
                         .push(SavvyStruct::new(item_struct).expect("Failed to parse struct"))
                 }
-
-                let label = format!("struct {}", item_struct.ident);
 
                 self.tests.append(&mut parse_doctests(
                     &extract_docs(&item_struct.attrs),
@@ -152,12 +176,13 @@ impl ParsedResult {
             }
 
             syn::Item::Enum(item_enum) => {
+                let label = format!("enum {}", item_enum.ident);
+                self.check_qualified_savvy_attrs(item_enum.attrs.as_slice(), &label, location);
+
                 if is_savvified(item_enum.attrs.as_slice()) {
                     self.enums
                         .push(SavvyEnum::new(item_enum).expect("Failed to parse enum"))
                 }
-
-                let label = format!("enum {}", item_enum.ident);
 
                 self.tests.append(&mut parse_doctests(
                     &extract_docs(&item_enum.attrs),

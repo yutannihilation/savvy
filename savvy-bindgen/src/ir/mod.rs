@@ -26,6 +26,7 @@ pub struct ParsedResult {
     pub mod_path: Vec<String>,
     pub child_mods: Vec<String>,
     pub tests: Vec<ParsedTestCase>,
+    pub parse_errors: Vec<SavvyParseError>,
 }
 
 pub struct SavvyMergedImpl {
@@ -43,9 +44,15 @@ pub struct MergedResult {
     pub enums: Vec<SavvyEnum>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SavvyParseError {
     ConflictingDefinitions(syn::Ident),
+    QualifiedSavvyAttr {
+        attr: String,
+        suggested: String,
+        label: String,
+        location: String,
+    },
 }
 
 impl std::fmt::Display for SavvyParseError {
@@ -53,6 +60,17 @@ impl std::fmt::Display for SavvyParseError {
         match self {
             SavvyParseError::ConflictingDefinitions(ident) => {
                 write!(f, "Different definitions are found for fn `{ident}`")
+            }
+            SavvyParseError::QualifiedSavvyAttr {
+                attr,
+                suggested,
+                label,
+                location,
+            } => {
+                write!(
+                    f,
+                    "Qualified attribute `#[{attr}]` on `{label}` (in {location}) is not supported. Import it with `use savvy::{suggested};` and use `#[{suggested}]` instead."
+                )
             }
         }
     }
@@ -64,8 +82,11 @@ pub fn merge_parsed_results(
     let mut bare_fns: Vec<SavvyFn> = Vec::new();
     let mut impl_map: HashMap<Ident, SavvyMergedImpl> = HashMap::new();
     let mut enums: Vec<SavvyEnum> = Vec::new();
+    let mut parse_errors: Vec<SavvyParseError> = Vec::new();
 
-    for result in results {
+    for mut result in results {
+        parse_errors.append(&mut result.parse_errors);
+
         let mut fns = result.bare_fns;
         bare_fns.append(&mut fns);
 
@@ -134,8 +155,6 @@ pub fn merge_parsed_results(
 
     // in order to make the wrapper generation deterministic, sort by the type
     impls.sort_by_key(|(k, _)| k.clone());
-
-    let mut parse_errors: Vec<SavvyParseError> = Vec::new();
 
     // validate bare functions
     let bare_fns = match remove_duplicated_fns(&bare_fns) {
