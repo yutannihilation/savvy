@@ -49,7 +49,7 @@ pub enum SavvyParseError {
     ConflictingDefinitions(syn::Ident),
     QualifiedSavvyAttr {
         attr: String,
-        suggested: String,
+        suggested: &'static str,
         label: String,
         location: String,
     },
@@ -75,6 +75,8 @@ impl std::fmt::Display for SavvyParseError {
         }
     }
 }
+
+impl std::error::Error for SavvyParseError {}
 
 pub fn merge_parsed_results(
     results: Vec<ParsedResult>,

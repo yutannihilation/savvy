@@ -103,7 +103,7 @@ impl ParsedResult {
             if let Some((used_attr, suggested)) = find_qualified_savvy_attr(attr) {
                 self.parse_errors.push(SavvyParseError::QualifiedSavvyAttr {
                     attr: used_attr,
-                    suggested: suggested.to_string(),
+                    suggested,
                     label: label.to_string(),
                     location: location.to_string(),
                 });
