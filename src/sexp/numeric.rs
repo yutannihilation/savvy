@@ -5,7 +5,8 @@ use crate::{savvy_err, IntegerSexp, NotAvailableValue, RealSexp, Sexp};
 // --- Utils -------------------------
 
 const I32MAX: f64 = i32::MAX as f64;
-const I32MIN: f64 = i32::MIN as f64;
+// i32::MIN is R's NA_integer_; it must not be accepted as a castable real.
+const I32MIN_CASTABLE: f64 = (i32::MIN + 1) as f64;
 
 // f64 can represent 2^53
 //
@@ -22,14 +23,19 @@ const TOLERANCE: f64 = 0.01; // This is super-tolerant than vctrs, but this shou
 
 fn try_cast_f64_to_i32(f: f64) -> crate::Result<i32> {
     if f.is_na() || f.is_nan() {
-        Ok(i32::na())
-    } else if f.is_infinite() || !(I32MIN..=I32MAX).contains(&f) {
-        Err(savvy_err!("{f:?} is out of range for integer"))
-    } else if (f - f.round()).abs() > TOLERANCE {
-        Err(savvy_err!("{f:?} is not integer-ish"))
-    } else {
-        Ok(f as i32)
+        return Ok(i32::na());
     }
+
+    if f.is_infinite() || !(I32MIN_CASTABLE..=I32MAX).contains(&f) {
+        return Err(savvy_err!("{f:?} is out of range for integer"));
+    }
+
+    let f_rounded = f.round();
+    if (f - f_rounded).abs() > TOLERANCE {
+        return Err(savvy_err!("{f:?} is not integer-ish"));
+    }
+
+    Ok(f_rounded as i32)
 }
 
 fn cast_i32_to_f64(i: i32) -> f64 {
@@ -42,24 +48,29 @@ fn cast_i32_to_f64(i: i32) -> f64 {
 
 fn try_cast_i32_to_usize(i: i32) -> crate::error::Result<usize> {
     if i.is_na() {
-        Err(savvy_err!("cannot convert NA to usize"))
-    } else {
-        Ok(<usize>::try_from(i)?)
+        return Err(savvy_err!("cannot convert NA to usize"));
     }
+
+    Ok(<usize>::try_from(i)?)
 }
 
 fn try_cast_f64_to_usize(f: f64) -> crate::Result<usize> {
     if f.is_na() || f.is_nan() {
-        Err(savvy_err!("cannot convert NA or NaN to usize"))
-    } else if f.is_infinite() || !(0f64..=F64_MAX_CASTABLE_TO_USIZE).contains(&f) {
-        Err(savvy_err!(
-            "{f:?} is out of range that can be safely converted to usize"
-        ))
-    } else if (f - f.round()).abs() > TOLERANCE {
-        Err(savvy_err!("{f:?} is not integer-ish"))
-    } else {
-        Ok(f as usize)
+        return Err(savvy_err!("cannot convert NA or NaN to usize"));
     }
+
+    if f.is_infinite() || !(0f64..=F64_MAX_CASTABLE_TO_USIZE).contains(&f) {
+        return Err(savvy_err!(
+            "{f:?} is out of range that can be safely converted to usize"
+        ));
+    }
+
+    let f_rounded = f.round();
+    if (f - f_rounded).abs() > TOLERANCE {
+        return Err(savvy_err!("{f:?} is not integer-ish"));
+    }
+
+    Ok(f_rounded as usize)
 }
 
 // --- Vector -------------------------

@@ -294,6 +294,11 @@ SEXP savvy_get_var_in_env__impl(SEXP c_arg__name, SEXP c_arg__env) {
     return handle_result(res);
 }
 
+SEXP savvy_identity_numeric_i32__impl(SEXP c_arg__x) {
+    SEXP res = savvy_identity_numeric_i32__ffi(c_arg__x);
+    return handle_result(res);
+}
+
 SEXP savvy_init_altrep_class__impl(DllInfo* c_arg__dll_info) {
     SEXP res = savvy_init_altrep_class__ffi(c_arg__dll_info);
     return handle_result(res);
@@ -968,6 +973,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_get_obj_class__impl", (DL_FUNC) &savvy_get_obj_class__impl, 1},
     {"savvy_get_obj_class_typed__impl", (DL_FUNC) &savvy_get_obj_class_typed__impl, 1},
     {"savvy_get_var_in_env__impl", (DL_FUNC) &savvy_get_var_in_env__impl, 2},
+    {"savvy_identity_numeric_i32__impl", (DL_FUNC) &savvy_identity_numeric_i32__impl, 1},
     {"savvy_is_built_with_debug__impl", (DL_FUNC) &savvy_is_built_with_debug__impl, 0},
     {"savvy_is_numeric__impl", (DL_FUNC) &savvy_is_numeric__impl, 1},
     {"savvy_is_obj__impl", (DL_FUNC) &savvy_is_obj__impl, 1},

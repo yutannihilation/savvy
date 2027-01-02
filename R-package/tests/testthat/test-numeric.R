@@ -101,6 +101,22 @@ test_that("NumericScalar works for usize conversions", {
   expect_error(usize_to_string_scalar(9007199254740992.0))
 })
 
+test_that("real to i32/usize rounds integer-ish values (#482)", {
+  # Values within tolerance (0.01) of an integer should be rounded, not truncated
+  # toward zero. Note that (0.1 + 0.7) * 10 is 7.999999999999999 in IEEE 754.
+  x <- c((0.1 + 0.7) * 10, 2.999, -0.995, 3.0000000001)
+  expect_equal(times_two_numeric_i32(x), c(16L, 6L, -2L, 6L))
+
+  # Lower bound of R's integer is -2147483647 (i32::MIN + 1), because i32::MIN
+  # (-2147483648) is reserved for NA_integer_.
+  expect_equal(identity_numeric_i32(-2147483647.0), -2147483647L)
+  expect_error(identity_numeric_i32(-2147483647.001))
+  expect_error(times_two_numeric_i32(-2147483648.0))
+
+  # Same rounding behavior for f64 to usize conversion.
+  expect_equal(usize_to_string(c(2.999, 10.0000000001)), c("3", "10"))
+})
+
 test_that("is_numeric() rejects logical (#387)", {
   expect_true(is_numeric(0))
   expect_true(is_numeric(NA_real_))

@@ -305,6 +305,11 @@ NULL
 }
 
 
+`identity_numeric_i32` <- function(`x`) {
+  .Call(savvy_identity_numeric_i32__impl, `x`)
+}
+
+
 `is_built_with_debug` <- function() {
   .Call(savvy_is_built_with_debug__impl)
 }
