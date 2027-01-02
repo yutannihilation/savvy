@@ -9,7 +9,7 @@ fn errors_on_qualified_savvy_attributes_with_fix_suggestion() {
     let fixture =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/qualified_attributes.rs");
     let location = fixture.to_string_lossy().to_string();
-    let parsed = parse_file(&fixture, &[]);
+    let parsed = parse_file(&fixture, &[], true);
 
     // Only the bare #[savvy] control function is collected as a valid item.
     assert_eq!(parsed.bare_fns.len(), 1);
@@ -88,7 +88,7 @@ fn errors_on_qualified_savvy_attributes_with_fix_suggestion() {
 fn ignores_unrelated_qualified_attributes() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/unrelated_qualified_attributes.rs");
-    let parsed = parse_file(&fixture, &[]);
+    let parsed = parse_file(&fixture, &[], true);
     let merged = merge_parsed_results(vec![parsed]).unwrap();
     let header = generate_c_header_file(&merged);
     let init = generate_c_impl_file(&merged, "example");

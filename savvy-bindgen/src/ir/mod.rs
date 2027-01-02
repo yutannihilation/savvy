@@ -16,15 +16,31 @@ pub struct ParsedTestCase {
     pub code: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChildModKind {
+    /// `mod foo;` without `#[path]`. Resolved to `<dir>/<name>.rs` or `<dir>/<name>/mod.rs`.
+    Implicit {
+        dir: std::path::PathBuf,
+        name: String,
+    },
+    /// `#[path = "..."] mod foo;`. Resolved directly to this file path.
+    ExplicitPath(std::path::PathBuf),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChildMod {
+    pub mod_path: Vec<String>,
+    pub kind: ChildModKind,
+}
+
 // For main.rs
 pub struct ParsedResult {
-    pub base_path: std::path::PathBuf,
     pub bare_fns: Vec<SavvyFn>,
     pub impls: Vec<SavvyImpl>,
     pub structs: Vec<SavvyStruct>,
     pub enums: Vec<SavvyEnum>,
     pub mod_path: Vec<String>,
-    pub child_mods: Vec<String>,
+    pub child_mods: Vec<ChildMod>,
     pub tests: Vec<ParsedTestCase>,
     pub parse_errors: Vec<SavvyParseError>,
 }
