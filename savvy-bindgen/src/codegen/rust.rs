@@ -27,7 +27,7 @@ impl SavvyFn {
             self.args
                 .iter()
                 .filter(|arg| arg.is_user_defined_type())
-                .map(|arg| (arg.pat(), arg.is_exclusive())),
+                .map(|arg| (arg.pat_rust(), arg.is_exclusive())),
         );
 
         let mut out = Vec::new();
@@ -45,7 +45,7 @@ impl SavvyFn {
         let fn_name_orig = &self.fn_name;
         let fn_name_inner = self.fn_name_inner();
 
-        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat()).collect();
+        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat_rust()).collect();
         let args_ty: Vec<syn::Type> = self
             .args
             .iter()
@@ -162,7 +162,7 @@ impl SavvyFn {
         let fn_name_inner = self.fn_name_inner();
         let fn_name_ffi = self.fn_name_c_header();
 
-        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat()).collect();
+        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat_rust()).collect();
         let args_ty: Vec<syn::Type> = self
             .args
             .iter()

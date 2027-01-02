@@ -114,8 +114,23 @@ SEXP savvy_altstring__impl(void) {
     return handle_result(res);
 }
 
+SEXP savvy_args__impl(SEXP c_arg__args) {
+    SEXP res = savvy_args__ffi(c_arg__args);
+    return handle_result(res);
+}
+
+SEXP savvy_args____impl(SEXP c_arg__args, SEXP c_arg__args_) {
+    SEXP res = savvy_args____ffi(c_arg__args, c_arg__args_);
+    return handle_result(res);
+}
+
 SEXP savvy_call_with_args__impl(SEXP c_arg__fun) {
     SEXP res = savvy_call_with_args__ffi(c_arg__fun);
+    return handle_result(res);
+}
+
+SEXP savvy_conflict_internal_names__impl(SEXP c_arg__orig_hook, SEXP c_arg__result, SEXP c_arg__savvy_conflict_internal_names_inner) {
+    SEXP res = savvy_conflict_internal_names__ffi(c_arg__orig_hook, c_arg__result, c_arg__savvy_conflict_internal_names_inner);
     return handle_result(res);
 }
 
@@ -509,6 +524,11 @@ SEXP savvy_fn__impl(SEXP c_arg__struct) {
     return handle_result(res);
 }
 
+SEXP savvy_in__impl(SEXP c_arg__in) {
+    SEXP res = savvy_in__ffi(c_arg__in);
+    return handle_result(res);
+}
+
 SEXP savvy_raise_error__impl(void) {
     SEXP res = savvy_raise_error__ffi();
     return handle_result(res);
@@ -789,6 +809,16 @@ SEXP savvy_var_exists_in_env__impl(SEXP c_arg__name, SEXP c_arg__env) {
     return handle_result(res);
 }
 
+SEXP savvy_ArgConflictStruct_new__impl(void) {
+    SEXP res = savvy_ArgConflictStruct_new__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_ArgConflictStruct_self_arg__impl(SEXP self__, SEXP c_arg__self__, SEXP c_arg__self_arg) {
+    SEXP res = savvy_ArgConflictStruct_self_arg__ffi(self__, c_arg__self__, c_arg__self_arg);
+    return handle_result(res);
+}
+
 SEXP savvy_EmptyBag_merge__impl(SEXP self__, SEXP c_arg__other) {
     SEXP res = savvy_EmptyBag_merge__ffi(self__, c_arg__other);
     return handle_result(res);
@@ -982,7 +1012,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_altreal_empty__impl", (DL_FUNC) &savvy_altreal_empty__impl, 0},
     {"savvy_altreal_na_only__impl", (DL_FUNC) &savvy_altreal_na_only__impl, 0},
     {"savvy_altstring__impl", (DL_FUNC) &savvy_altstring__impl, 0},
+    {"savvy_args__impl", (DL_FUNC) &savvy_args__impl, 1},
+    {"savvy_args____impl", (DL_FUNC) &savvy_args____impl, 2},
     {"savvy_call_with_args__impl", (DL_FUNC) &savvy_call_with_args__impl, 1},
+    {"savvy_conflict_internal_names__impl", (DL_FUNC) &savvy_conflict_internal_names__impl, 3},
     {"savvy_default_value_enum__impl", (DL_FUNC) &savvy_default_value_enum__impl, 1},
     {"savvy_default_value_scalar__impl", (DL_FUNC) &savvy_default_value_scalar__impl, 1},
     {"savvy_default_value_str__impl", (DL_FUNC) &savvy_default_value_str__impl, 1},
@@ -1058,6 +1091,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_print_numeric__impl", (DL_FUNC) &savvy_print_numeric__impl, 1},
     {"savvy_println_empty__impl", (DL_FUNC) &savvy_println_empty__impl, 0},
     {"savvy_fn__impl", (DL_FUNC) &savvy_fn__impl, 1},
+    {"savvy_in__impl", (DL_FUNC) &savvy_in__impl, 1},
     {"savvy_raise_error__impl", (DL_FUNC) &savvy_raise_error__impl, 0},
     {"savvy_rep_bool_slice__impl", (DL_FUNC) &savvy_rep_bool_slice__impl, 1},
     {"savvy_rep_bool_vec__impl", (DL_FUNC) &savvy_rep_bool_vec__impl, 1},
@@ -1114,6 +1148,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_usize_to_string__impl", (DL_FUNC) &savvy_usize_to_string__impl, 1},
     {"savvy_usize_to_string_scalar__impl", (DL_FUNC) &savvy_usize_to_string_scalar__impl, 1},
     {"savvy_var_exists_in_env__impl", (DL_FUNC) &savvy_var_exists_in_env__impl, 2},
+    {"savvy_ArgConflictStruct_new__impl", (DL_FUNC) &savvy_ArgConflictStruct_new__impl, 0},
+    {"savvy_ArgConflictStruct_self_arg__impl", (DL_FUNC) &savvy_ArgConflictStruct_self_arg__impl, 3},
     {"savvy_EmptyBag_merge__impl", (DL_FUNC) &savvy_EmptyBag_merge__impl, 2},
     {"savvy_EmptyBag_new__impl", (DL_FUNC) &savvy_EmptyBag_new__impl, 0},
 

@@ -1,0 +1,16 @@
+---
+source: savvy-macro/src/lib.rs
+expression: lines
+---
+- unsafe fn savvy_args___inner(
+- "    args___: savvy::ffi::SEXP,"
+- "    args____: savvy::ffi::SEXP,"
+- ") -> savvy::Result<()> {"
+- "    savvy::panic_hook::catch_unwind(|| {"
+- "        let args___ = <i32>::try_from(savvy::Sexp(args___))"
+- "            .map_err(|e| e.with_arg_name(\"args\"))?;"
+- "        let args____ = <i32>::try_from(savvy::Sexp(args____))"
+- "            .map_err(|e| e.with_arg_name(\"args_\"))?;"
+- "        args__(args___, args____)"
+- "    })"
+- "}"

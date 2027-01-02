@@ -28,6 +28,7 @@
 - The panic hook is now installed once instead of replacing and restoring the global panic hook on every `#[savvy]` call. Panics on background threads (e.g. `rayon` workers) now delegate to the previous panic hook instead of calling R's `REprintf()` off the main thread (#497).
 - `Owned*Sexp::try_from_iter()` now returns an empty vector instead of a length-1 vector of uninitialized memory or crashing when an iterator with an upper `size_hint()` yields no elements (#481).
 - Doc examples containing Rust attributes (e.g., `#[derive(Debug)]`) no longer break `savvy-cli update`, `savvy-cli test`, or `savvy-cli extract-tests`; doctest `#` line hiding now follows rustdoc's rules (`#`, `# `, and `##` escaping) (#486).
+- `#[savvy]` functions now compile when an argument has the same name as the function itself, `self__`, or internal identifiers used in generated Rust wrappers such as `savvy_<fn>_inner` (#80).
 
 ### Minor improvements
 
