@@ -19,6 +19,11 @@ fn times_two_numeric_f64(x: NumericSexp) -> savvy::Result<Sexp> {
 }
 
 #[savvy]
+fn identity_numeric_i32(x: NumericSexp) -> savvy::Result<Sexp> {
+    x.as_slice_i32()?.try_into()
+}
+
+#[savvy]
 fn times_two_numeric_i32(x: NumericSexp) -> savvy::Result<Sexp> {
     let mut out = OwnedIntegerSexp::new(x.len())?;
 

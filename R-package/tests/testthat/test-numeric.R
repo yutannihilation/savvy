@@ -105,6 +105,8 @@ test_that("real to i32/usize rounds integer-ish values (#482)", {
   x <- c((0.1 + 0.7) * 10, 2.999, -0.995, 3.0000000001)
   expect_equal(times_two_numeric_i32(x), c(16L, 6L, -2L, 6L))
 
+  expect_equal(identity_numeric_i32(-2147483647.0), -2147483647L)
+  expect_error(identity_numeric_i32(-2147483647.001))
   expect_error(times_two_numeric_i32(-2147483648.0))
 
   expect_equal(usize_to_string(c(2.999, 10.0000000001)), c("3", "10"))
