@@ -103,6 +103,8 @@ SEXP savvy_rep_str_slice__ffi(SEXP c_arg__x);
 SEXP savvy_rep_str_vec__ffi(SEXP c_arg__x);
 SEXP savvy_reverse_bit_scalar__ffi(SEXP c_arg__x);
 SEXP savvy_reverse_bits__ffi(SEXP c_arg__x);
+SEXP savvy_safe_set_dim_mismatch__ffi(void);
+SEXP savvy_safe_set_dim_overflow__ffi(void);
 SEXP savvy_safe_stop__ffi(void);
 SEXP savvy_safe_warn__ffi(void);
 SEXP savvy_scalar_input_int__ffi(SEXP c_arg__x);

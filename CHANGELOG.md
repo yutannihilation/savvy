@@ -18,6 +18,7 @@
 
 ### Bug fixes
 
+- Wrap R API calls that can raise an error with `unwind_protect()` so Rust destructors run on error, including `set_dim()`, `OwnedListSexp::new()`, `FunctionArgs::add()`, `FunctionSexp::call()`, and ALTREP creation. `set_dim()` also now returns an error if a dimension value does not fit in `i32` instead of silently turning it into `0` (#495).
 - `r_warn()` now returns an error if the message contains a NUL character, instead of showing an empty warning (#502).
 - `eval_parse_text()` now returns an error if the input contains a NUL character, instead of panicking (#502).
 - Passing the same object to multiple arguments (including `self`) is now an error if at least one of them is `&mut T` or `T` (e.g., `x$merge(x)` for `fn merge(&mut self, other: &Foo)`). Previously, this was undefined behavior and could read freed memory. Passing the same object is still allowed when all arguments are `&T` (#498).

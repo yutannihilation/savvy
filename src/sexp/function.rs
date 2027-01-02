@@ -1,4 +1,4 @@
-use savvy_ffi::{R_NilValue, Rf_cons, Rf_eval, Rf_lcons, CDR, SETCAR, SETCDR, SET_TAG, SEXP};
+use savvy_ffi::{R_NilValue, Rf_cons, Rf_eval, Rf_lcons, SETCDR, SET_TAG, SEXP};
 
 use crate::{
     protect::{self, local_protect},
@@ -37,17 +37,13 @@ impl FunctionArgs {
 
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
-        unsafe {
-            let head = Rf_cons(R_NilValue, R_NilValue);
-            let token = protect::insert_to_preserved_list(head);
-            let tail = head;
+        let nil = unsafe { R_NilValue };
 
-            Self {
-                head,
-                tail,
-                token,
-                len: 0,
-            }
+        Self {
+            head: nil,
+            tail: nil,
+            token: nil,
+            len: 0,
         }
     }
 
@@ -63,21 +59,31 @@ impl FunctionArgs {
             Ok(sexp) => sexp,
             Err(e) => return Err(e.into()),
         };
-        unsafe {
-            // As a pairlist is a linked list, a pairlist is not empty, but has
-            // one element filled with NULL. If it's the first time, replace the
-            // NULL with the value. If not, append the value to the tail.
-            if self.len == 0 {
-                SETCAR(self.tail, v.0);
-            } else {
-                SETCDR(self.tail, Rf_cons(v.0, R_NilValue));
-                self.tail = CDR(self.tail);
-            }
-        }
 
-        // Set the arg name
-        if let Some(sym) = str_to_symsxp(arg_name)? {
-            unsafe {
+        // Protect `v` across `str_to_symsxp()` and `Rf_cons()`, which may
+        // trigger GC.
+        let _v_guard = local_protect(v.0);
+
+        // Convert the arg name before mutating `self` so that a failure leaves
+        // `self` unchanged.
+        let sym = str_to_symsxp(arg_name)?;
+
+        unsafe {
+            let cell = unwind_protect(|| Rf_cons(v.0, R_NilValue))?;
+
+            if self.len == 0 {
+                // `insert_to_preserved_list()` protects `cell` while
+                // allocating its preserved-list node.
+                let token = protect::insert_to_preserved_list(cell);
+                self.head = cell;
+                self.tail = cell;
+                self.token = token;
+            } else {
+                SETCDR(self.tail, cell);
+                self.tail = cell;
+            }
+
+            if let Some(sym) = sym {
                 SET_TAG(self.tail, sym);
             }
         }
@@ -120,11 +126,7 @@ impl FunctionSexp {
     /// how R's protection mechanism works.
     pub fn call(&self, args: FunctionArgs) -> crate::error::Result<EvalResult> {
         unsafe {
-            let call = if args.is_empty() {
-                Rf_lcons(self.inner(), R_NilValue)
-            } else {
-                Rf_lcons(self.inner(), args.inner())
-            };
+            let call = unwind_protect(|| Rf_lcons(self.inner(), args.inner()))?;
 
             let _call_guard = local_protect(call);
 
@@ -159,5 +161,38 @@ impl From<FunctionSexp> for Sexp {
 impl From<FunctionSexp> for crate::error::Result<Sexp> {
     fn from(value: FunctionSexp) -> Self {
         Ok(<Sexp>::from(value))
+    }
+}
+
+#[cfg(feature = "savvy-test")]
+mod test {
+    use crate::{eval_parse_text, FunctionArgs, FunctionSexp, ListSexp, Sexp};
+
+    #[test]
+    fn test_function_args() -> crate::Result<()> {
+        let list_eval = eval_parse_text("base::list")?;
+        let list_fn = FunctionSexp::try_from(Sexp(list_eval.inner()))?;
+
+        // Empty args
+        let args = FunctionArgs::new();
+        assert!(args.is_empty());
+        assert_eq!(args.len(), 0);
+        let res = list_fn.call(args)?;
+        assert_eq!(ListSexp::try_from(Sexp(res.inner()))?.len(), 0);
+
+        // Adding valid args and rejecting an invalid arg name without corrupting state
+        let mut args = FunctionArgs::new();
+        args.add("a", 1_i32)?;
+        assert!(args.add("bad\0name", 2_i32).is_err());
+        assert_eq!(args.len(), 1);
+        args.add("b", "foo")?;
+        assert_eq!(args.len(), 2);
+
+        let res = list_fn.call(args)?;
+        let list = ListSexp::try_from(Sexp(res.inner()))?;
+        assert_eq!(list.len(), 2);
+        assert_eq!(list.names_iter().collect::<Vec<_>>(), vec!["a", "b"]);
+
+        Ok(())
     }
 }

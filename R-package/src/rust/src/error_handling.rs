@@ -47,7 +47,7 @@ fn get_foo_value() -> savvy::Result<Sexp> {
 
 #[savvy]
 fn safe_stop() -> savvy::Result<()> {
-    let _ = Foo::new();
+    let _foo = Foo::new();
 
     unsafe {
         savvy::unwind_protect::unwind_protect(|| {
@@ -92,7 +92,7 @@ fn panic_after_reentrant_call(fun: savvy::FunctionSexp) -> savvy::Result<()> {
 
 #[savvy]
 fn safe_warn() -> savvy::Result<()> {
-    let _ = Foo::new();
+    let _foo = Foo::new();
 
     savvy::io::r_warn("foo")?;
 
@@ -102,5 +102,25 @@ fn safe_warn() -> savvy::Result<()> {
 #[savvy]
 fn error_conversion() -> savvy::Result<()> {
     let _ = std::fs::read_to_string("no_such_file")?;
+    Ok(())
+}
+
+#[savvy]
+fn safe_set_dim_mismatch() -> savvy::Result<()> {
+    let _foo = Foo::new();
+
+    let mut x = savvy::OwnedIntegerSexp::new(5)?;
+    x.set_dim(&[2, 3])?;
+
+    Ok(())
+}
+
+#[savvy]
+fn safe_set_dim_overflow() -> savvy::Result<()> {
+    let _foo = Foo::new();
+
+    let mut x = savvy::OwnedIntegerSexp::new(0)?;
+    x.set_dim(&[3_000_000_000_u64, 5])?;
+
     Ok(())
 }
