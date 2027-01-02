@@ -2,6 +2,7 @@
 
 mod aliased_args;
 mod altrep;
+mod arg_name_conflict;
 mod attributes;
 mod complex;
 mod consuming_type;
@@ -29,6 +30,12 @@ mod separate_impl_definition;
 // to test modules are parsed properly
 // cf. https://github.com/yutannihilation/savvy/issues/147
 mod mod1;
+
+// to test `foo.rs` + `foo/bar.rs` and `#[path = "..."]` module layouts
+// cf. https://github.com/yutannihilation/savvy/issues/485
+mod mod4;
+#[path = "custom_path_mod.rs"]
+mod mod5;
 
 // This should not be parsed
 // mod mod2;

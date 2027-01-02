@@ -26,7 +26,7 @@ use savvy_bindgen::{
     generate_c_header_file, generate_c_impl_file, generate_cargo_toml, generate_cleanup,
     generate_config_toml, generate_configure, generate_example_lib_rs, generate_gitignore,
     generate_makevars_in, generate_makevars_win_in, generate_r_impl_file, generate_win_def,
-    ParsedResult,
+    ChildMod, ChildModKind, ParsedResult,
 };
 
 /// Generate C bindings and R bindings for a Rust library
@@ -263,46 +263,127 @@ to set the configure script as executable
     );
 }
 
+struct QueueEntry {
+    path: PathBuf,
+    mod_path: Vec<String>,
+    is_mod_rs: bool,
+    ancestors: Vec<PathBuf>,
+}
+
+enum ResolvedMod {
+    Found {
+        path: PathBuf,
+        is_mod_rs: bool,
+    },
+    NotFound(String),
+    Ambiguous {
+        file_path: PathBuf,
+        mod_rs_path: PathBuf,
+    },
+}
+
+fn resolve_child_mod(child: &ChildMod) -> ResolvedMod {
+    match &child.kind {
+        ChildModKind::ExplicitPath(path) => {
+            if path.is_file() {
+                ResolvedMod::Found {
+                    path: path.clone(),
+                    is_mod_rs: true,
+                }
+            } else {
+                ResolvedMod::NotFound(path.to_string_lossy().into_owned())
+            }
+        }
+        ChildModKind::Implicit { dir, name } => {
+            // There can be two patterns for a module named "bar":
+            //
+            // - <dir>/bar.rs
+            // - <dir>/bar/mod.rs
+            let file_path = dir.join(format!("{name}.rs"));
+            let mod_rs_path = dir.join(name).join("mod.rs");
+
+            match (file_path.is_file(), mod_rs_path.is_file()) {
+                (true, false) => ResolvedMod::Found {
+                    path: file_path,
+                    is_mod_rs: false,
+                },
+                (false, true) => ResolvedMod::Found {
+                    path: mod_rs_path,
+                    is_mod_rs: true,
+                },
+                (true, true) => ResolvedMod::Ambiguous {
+                    file_path,
+                    mod_rs_path,
+                },
+                (false, false) => ResolvedMod::NotFound(format!(
+                    "{} or {}",
+                    file_path.to_string_lossy(),
+                    mod_rs_path.to_string_lossy(),
+                )),
+            }
+        }
+    }
+}
+
 fn parse_crate(lib_rs: &Path, crate_name: &str) -> Vec<ParsedResult> {
     let mut parsed: Vec<ParsedResult> = Vec::new();
 
-    if !lib_rs.exists() {
+    if !lib_rs.is_file() {
         eprintln!("{} doesn't exist!", lib_rs.to_string_lossy());
         std::process::exit(1);
     }
 
-    // (file path, module path)
-    let mut queue = VecDeque::from([(lib_rs.to_path_buf(), vec![crate_name.replace('-', "_")])]);
+    let mut queue = VecDeque::from([QueueEntry {
+        path: lib_rs.to_path_buf(),
+        mod_path: vec![crate_name.replace('-', "_")],
+        is_mod_rs: true,
+        ancestors: Vec::new(),
+    }]);
 
-    while !queue.is_empty() {
-        let (mut entry, mod_path) = queue.pop_front().unwrap();
-
-        // there can be two patterns for a module named "bar"
-        //
-        // - foo/bar/mod.rs
-        // - foo/bar.rs
-
-        // if it's a directory, parse the mod.rs file
-        if entry.is_dir() {
-            entry.push("mod.rs");
-        } else {
-            entry.set_extension("rs");
-
-            if !entry.exists() || !entry.is_file() {
-                continue;
-            }
+    while let Some(entry) = queue.pop_front() {
+        let canonical = std::fs::canonicalize(&entry.path).unwrap_or_else(|_| entry.path.clone());
+        if entry.ancestors.contains(&canonical) {
+            continue;
         }
 
-        eprintln!("Parsing {}", entry.to_string_lossy());
+        eprintln!("Parsing {}", entry.path.to_string_lossy());
 
-        let result = savvy_bindgen::parse_file(&entry, &mod_path);
+        let result = savvy_bindgen::parse_file(&entry.path, &entry.mod_path, entry.is_mod_rs);
 
-        // if the file has `mod` declarations, add the files to the queue.
-        result.child_mods.iter().for_each(|m| {
-            let mut next_mod_path = mod_path.clone();
-            next_mod_path.push(m.clone());
-            queue.push_back((result.base_path.join(m), next_mod_path));
-        });
+        let mut next_ancestors = entry.ancestors;
+        next_ancestors.push(canonical);
+
+        // If the file has `mod` declarations, resolve and add their files to the queue.
+        for child in &result.child_mods {
+            match resolve_child_mod(child) {
+                ResolvedMod::Found { path, is_mod_rs } => {
+                    queue.push_back(QueueEntry {
+                        path,
+                        mod_path: child.mod_path.clone(),
+                        is_mod_rs,
+                        ancestors: next_ancestors.clone(),
+                    });
+                }
+                ResolvedMod::NotFound(expected) => {
+                    eprintln!(
+                        "[WARN] Skipping module `{}`: file not found ({expected})",
+                        child.mod_path.join("::")
+                    );
+                }
+                ResolvedMod::Ambiguous {
+                    file_path,
+                    mod_rs_path,
+                } => {
+                    eprintln!(
+                        "File for module `{}` found at both {} and {}",
+                        child.mod_path.join("::"),
+                        file_path.to_string_lossy(),
+                        mod_rs_path.to_string_lossy(),
+                    );
+                    std::process::exit(1);
+                }
+            }
+        }
 
         parsed.push(result);
     }

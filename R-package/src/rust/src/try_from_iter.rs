@@ -1,6 +1,7 @@
 use savvy::{
     savvy, ComplexSexp, IntegerSexp, LogicalSexp, NotAvailableValue, OwnedComplexSexp,
-    OwnedIntegerSexp, OwnedLogicalSexp, OwnedRealSexp, OwnedStringSexp, RealSexp, Sexp, StringSexp,
+    OwnedIntegerSexp, OwnedLogicalSexp, OwnedRawSexp, OwnedRealSexp, OwnedStringSexp, RawSexp,
+    RealSexp, Sexp, StringSexp,
 };
 
 #[savvy]
@@ -43,6 +44,20 @@ fn filter_logical_duplicates(x: LogicalSexp) -> savvy::Result<Sexp> {
         pred
     });
     let out = OwnedLogicalSexp::try_from_iter(iter)?;
+    out.into()
+}
+
+#[savvy]
+fn filter_logical_false(x: LogicalSexp) -> savvy::Result<Sexp> {
+    let iter = x.iter().filter(|l| *l);
+    let out = OwnedLogicalSexp::try_from_iter(iter)?;
+    out.into()
+}
+
+#[savvy]
+fn filter_raw_odd(x: RawSexp) -> savvy::Result<Sexp> {
+    let iter = x.iter().copied().filter(|r| *r % 2 == 0);
+    let out = OwnedRawSexp::try_from_iter(iter)?;
     out.into()
 }
 

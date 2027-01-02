@@ -13,14 +13,10 @@ pub use altreal::*;
 pub use altstring::*;
 
 use std::{
-    cell::Cell,
     collections::HashMap,
     ffi::CString,
     os::raw::{c_char, c_int, c_void},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Mutex, OnceLock,
-    },
+    sync::{Mutex, OnceLock},
 };
 
 use savvy_ffi::{
@@ -316,72 +312,6 @@ pub unsafe fn get_altrep_body_ref_unchecked<T>(x: &SEXP) -> crate::error::Result
 
 // Some helpers
 
-static ALTREP_PANIC_HOOK_INSTALLED: AtomicBool = AtomicBool::new(false);
-
-thread_local! {
-    static IN_ALTREP_CALLBACK: Cell<bool> = const { Cell::new(false) };
-}
-
-struct HookInstalledGuard;
-impl Drop for HookInstalledGuard {
-    fn drop(&mut self) {
-        ALTREP_PANIC_HOOK_INSTALLED.store(false, Ordering::Release);
-    }
-}
-
-struct InAltrepGuard(bool);
-impl Drop for InAltrepGuard {
-    fn drop(&mut self) {
-        IN_ALTREP_CALLBACK.with(|flag| flag.set(self.0));
-    }
-}
-
-// Route panics inside ALTREP callbacks through `savvy::panic_hook::panic_hook`
-// (`REprintf`) instead of Rust's default OS stderr hook, without swapping the
-// global hook on every `elt()` call.
-#[cold]
-fn install_altrep_panic_hook() {
-    if ALTREP_PANIC_HOOK_INSTALLED.swap(true, Ordering::AcqRel) {
-        return;
-    }
-    let prev = std::panic::take_hook();
-    let guard = HookInstalledGuard;
-    std::panic::set_hook(Box::new(move |info| {
-        let _keep_alive = &guard;
-        if IN_ALTREP_CALLBACK.with(|flag| flag.get()) {
-            crate::panic_hook::panic_hook(info);
-        } else {
-            prev(info);
-        }
-    }));
-}
-
-#[inline]
-fn catch_altrep_unwind<F, R>(f: F) -> crate::Result<R>
-where
-    F: FnOnce() -> crate::Result<R>,
-{
-    if !ALTREP_PANIC_HOOK_INSTALLED.load(Ordering::Acquire) {
-        install_altrep_panic_hook();
-    }
-    let prev = IN_ALTREP_CALLBACK.with(|flag| flag.replace(true));
-    let _in_altrep_guard = InAltrepGuard(prev);
-
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
-        Ok(res) => res,
-        Err(payload) => {
-            let msg = if let Some(s) = payload.downcast_ref::<&str>() {
-                (*s).to_string()
-            } else if let Some(s) = payload.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "panic happened".to_string()
-            };
-            Err(crate::Error::GeneralError(msg))
-        }
-    }
-}
-
 /// Runs a closure inside `catch_unwind` and returns a `SEXP` (untagged on `Ok`,
 /// tagged error via `handle_error` on `Err` or panic) for the C trampoline.
 #[inline]
@@ -389,7 +319,7 @@ pub(crate) fn altrep_sexp_result<F>(f: F) -> SEXP
 where
     F: FnOnce() -> crate::Result<SEXP>,
 {
-    match catch_altrep_unwind(f) {
+    match crate::panic_hook::catch_unwind(std::panic::AssertUnwindSafe(f)) {
         Ok(sexp) => sexp,
         Err(e) => crate::handle_error(e),
     }
@@ -402,7 +332,7 @@ pub(crate) fn altrep_out_result<T, F>(out: *mut T, f: F) -> SEXP
 where
     F: FnOnce() -> crate::Result<T>,
 {
-    match catch_altrep_unwind(f) {
+    match crate::panic_hook::catch_unwind(std::panic::AssertUnwindSafe(f)) {
         Ok(val) => {
             unsafe { *out = val };
             unsafe { R_NilValue }

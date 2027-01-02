@@ -27,7 +27,7 @@ impl SavvyFn {
             self.args
                 .iter()
                 .filter(|arg| arg.is_user_defined_type())
-                .map(|arg| (arg.pat(), arg.is_exclusive())),
+                .map(|arg| (arg.pat_rust(), arg.is_exclusive())),
         );
 
         let mut out = Vec::new();
@@ -45,7 +45,7 @@ impl SavvyFn {
         let fn_name_orig = &self.fn_name;
         let fn_name_inner = self.fn_name_inner();
 
-        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat()).collect();
+        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat_rust()).collect();
         let args_ty: Vec<syn::Type> = self
             .args
             .iter()
@@ -149,24 +149,11 @@ impl SavvyFn {
         // If a panic unwinds, catch it before the unwinding cross the FFI
         // boundary and throw a usual error, which will be an R error on the C
         // wrapper function's side.
-        #[cfg(panic = "unwind")]
-        {
-            let orig_body = &mut out.block;
-            let new_body: syn::Block = parse_quote!({
-                let orig_hook = std::panic::take_hook();
-                std::panic::set_hook(Box::new(savvy::panic_hook::panic_hook));
-
-                let result = std::panic::catch_unwind(|| #orig_body);
-
-                std::panic::set_hook(orig_hook);
-
-                match result {
-                    Ok(orig_result) => orig_result,
-                    Err(_) => Err(savvy::savvy_err!("panic happened")),
-                }
-            });
-            out.block = Box::new(new_body);
-        }
+        let orig_body = &mut out.block;
+        let new_body: syn::Block = parse_quote!({
+            savvy::panic_hook::catch_unwind(|| #orig_body)
+        });
+        out.block = Box::new(new_body);
 
         out
     }
@@ -175,7 +162,7 @@ impl SavvyFn {
         let fn_name_inner = self.fn_name_inner();
         let fn_name_ffi = self.fn_name_c_header();
 
-        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat()).collect();
+        let args_pat: Vec<syn::Ident> = self.args.iter().map(|arg| arg.pat_rust()).collect();
         let args_ty: Vec<syn::Type> = self
             .args
             .iter()

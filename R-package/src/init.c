@@ -119,6 +119,16 @@ SEXP savvy_altstring__impl(void) {
     return handle_result(res);
 }
 
+SEXP savvy_args__impl(SEXP c_arg__args) {
+    SEXP res = savvy_args__ffi(c_arg__args);
+    return handle_result(res);
+}
+
+SEXP savvy_args____impl(SEXP c_arg__args, SEXP c_arg__args_) {
+    SEXP res = savvy_args____ffi(c_arg__args, c_arg__args_);
+    return handle_result(res);
+}
+
 SEXP savvy_call_with_args__impl(SEXP c_arg__fun) {
     SEXP res = savvy_call_with_args__ffi(c_arg__fun);
     return handle_result(res);
@@ -131,6 +141,11 @@ SEXP savvy_check_altint_mut__impl(SEXP c_arg__x) {
 
 SEXP savvy_check_altint_ref__impl(SEXP c_arg__x) {
     SEXP res = savvy_check_altint_ref__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_conflict_internal_names__impl(SEXP c_arg__orig_hook, SEXP c_arg__result, SEXP c_arg__savvy_conflict_internal_names_inner) {
+    SEXP res = savvy_conflict_internal_names__ffi(c_arg__orig_hook, c_arg__result, c_arg__savvy_conflict_internal_names_inner);
     return handle_result(res);
 }
 
@@ -234,6 +249,16 @@ SEXP savvy_filter_logical_duplicates__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_filter_logical_false__impl(SEXP c_arg__x) {
+    SEXP res = savvy_filter_logical_false__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_filter_raw_odd__impl(SEXP c_arg__x) {
+    SEXP res = savvy_filter_raw_odd__ffi(c_arg__x);
+    return handle_result(res);
+}
+
 SEXP savvy_filter_real_negative__impl(SEXP c_arg__x) {
     SEXP res = savvy_filter_real_negative__ffi(c_arg__x);
     return handle_result(res);
@@ -276,6 +301,21 @@ SEXP savvy_fun_mod1__impl(void) {
 
 SEXP savvy_fun_mod1_1_foo__impl(void) {
     SEXP res = savvy_fun_mod1_1_foo__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_fun_mod4__impl(void) {
+    SEXP res = savvy_fun_mod4__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_fun_mod4_1_foo__impl(void) {
+    SEXP res = savvy_fun_mod4_1_foo__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_fun_mod5__impl(void) {
+    SEXP res = savvy_fun_mod5__ffi();
     return handle_result(res);
 }
 
@@ -439,6 +479,16 @@ SEXP savvy_or_logical__impl(SEXP c_arg__x, SEXP c_arg__y) {
     return handle_result(res);
 }
 
+SEXP savvy_panic_after_reentrant_call__impl(SEXP c_arg__fun) {
+    SEXP res = savvy_panic_after_reentrant_call__ffi(c_arg__fun);
+    return handle_result(res);
+}
+
+SEXP savvy_panic_on_worker_thread__impl(void) {
+    SEXP res = savvy_panic_on_worker_thread__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_print_altint__impl(SEXP c_arg__x) {
     SEXP res = savvy_print_altint__ffi(c_arg__x);
     return handle_result(res);
@@ -519,6 +569,11 @@ SEXP savvy_fn__impl(SEXP c_arg__struct) {
     return handle_result(res);
 }
 
+SEXP savvy_in__impl(SEXP c_arg__in) {
+    SEXP res = savvy_in__ffi(c_arg__in);
+    return handle_result(res);
+}
+
 SEXP savvy_raise_error__impl(void) {
     SEXP res = savvy_raise_error__ffi();
     return handle_result(res);
@@ -571,6 +626,16 @@ SEXP savvy_reverse_bit_scalar__impl(SEXP c_arg__x) {
 
 SEXP savvy_reverse_bits__impl(SEXP c_arg__x) {
     SEXP res = savvy_reverse_bits__ffi(c_arg__x);
+    return handle_result(res);
+}
+
+SEXP savvy_safe_set_dim_mismatch__impl(void) {
+    SEXP res = savvy_safe_set_dim_mismatch__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_safe_set_dim_overflow__impl(void) {
+    SEXP res = savvy_safe_set_dim_overflow__ffi();
     return handle_result(res);
 }
 
@@ -789,6 +854,16 @@ SEXP savvy_var_exists_in_env__impl(SEXP c_arg__name, SEXP c_arg__env) {
     return handle_result(res);
 }
 
+SEXP savvy_ArgConflictStruct_new__impl(void) {
+    SEXP res = savvy_ArgConflictStruct_new__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_ArgConflictStruct_self_arg__impl(SEXP self__, SEXP c_arg__self__, SEXP c_arg__self_arg) {
+    SEXP res = savvy_ArgConflictStruct_self_arg__ffi(self__, c_arg__self__, c_arg__self_arg);
+    return handle_result(res);
+}
+
 SEXP savvy_EmptyBag_merge__impl(SEXP self__, SEXP c_arg__other) {
     SEXP res = savvy_EmptyBag_merge__ffi(self__, c_arg__other);
     return handle_result(res);
@@ -983,9 +1058,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_altreal_empty__impl", (DL_FUNC) &savvy_altreal_empty__impl, 0},
     {"savvy_altreal_na_only__impl", (DL_FUNC) &savvy_altreal_na_only__impl, 0},
     {"savvy_altstring__impl", (DL_FUNC) &savvy_altstring__impl, 0},
+    {"savvy_args__impl", (DL_FUNC) &savvy_args__impl, 1},
+    {"savvy_args____impl", (DL_FUNC) &savvy_args____impl, 2},
     {"savvy_call_with_args__impl", (DL_FUNC) &savvy_call_with_args__impl, 1},
     {"savvy_check_altint_mut__impl", (DL_FUNC) &savvy_check_altint_mut__impl, 1},
     {"savvy_check_altint_ref__impl", (DL_FUNC) &savvy_check_altint_ref__impl, 1},
+    {"savvy_conflict_internal_names__impl", (DL_FUNC) &savvy_conflict_internal_names__impl, 3},
     {"savvy_consume_altint__impl", (DL_FUNC) &savvy_consume_altint__impl, 1},
     {"savvy_consume_altlist__impl", (DL_FUNC) &savvy_consume_altlist__impl, 1},
     {"savvy_consume_altlogical__impl", (DL_FUNC) &savvy_consume_altlogical__impl, 1},
@@ -1006,6 +1084,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_filter_complex_without_im__impl", (DL_FUNC) &savvy_filter_complex_without_im__impl, 1},
     {"savvy_filter_integer_odd__impl", (DL_FUNC) &savvy_filter_integer_odd__impl, 1},
     {"savvy_filter_logical_duplicates__impl", (DL_FUNC) &savvy_filter_logical_duplicates__impl, 1},
+    {"savvy_filter_logical_false__impl", (DL_FUNC) &savvy_filter_logical_false__impl, 1},
+    {"savvy_filter_raw_odd__impl", (DL_FUNC) &savvy_filter_raw_odd__impl, 1},
     {"savvy_filter_real_negative__impl", (DL_FUNC) &savvy_filter_real_negative__impl, 1},
     {"savvy_filter_string_ascii__impl", (DL_FUNC) &savvy_filter_string_ascii__impl, 1},
     {"savvy_first_complex__impl", (DL_FUNC) &savvy_first_complex__impl, 1},
@@ -1015,6 +1095,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_foo_a__impl", (DL_FUNC) &savvy_foo_a__impl, 0},
     {"savvy_fun_mod1__impl", (DL_FUNC) &savvy_fun_mod1__impl, 0},
     {"savvy_fun_mod1_1_foo__impl", (DL_FUNC) &savvy_fun_mod1_1_foo__impl, 0},
+    {"savvy_fun_mod4__impl", (DL_FUNC) &savvy_fun_mod4__impl, 0},
+    {"savvy_fun_mod4_1_foo__impl", (DL_FUNC) &savvy_fun_mod4_1_foo__impl, 0},
+    {"savvy_fun_mod5__impl", (DL_FUNC) &savvy_fun_mod5__impl, 0},
     {"savvy_get_altrep_class_name__impl", (DL_FUNC) &savvy_get_altrep_class_name__impl, 1},
     {"savvy_get_altrep_package_name__impl", (DL_FUNC) &savvy_get_altrep_package_name__impl, 1},
     {"savvy_get_args__impl", (DL_FUNC) &savvy_get_args__impl, 1},
@@ -1044,6 +1127,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_new_real__impl", (DL_FUNC) &savvy_new_real__impl, 1},
     {"savvy_new_value_pair__impl", (DL_FUNC) &savvy_new_value_pair__impl, 2},
     {"savvy_or_logical__impl", (DL_FUNC) &savvy_or_logical__impl, 2},
+    {"savvy_panic_after_reentrant_call__impl", (DL_FUNC) &savvy_panic_after_reentrant_call__impl, 1},
+    {"savvy_panic_on_worker_thread__impl", (DL_FUNC) &savvy_panic_on_worker_thread__impl, 0},
     {"savvy_print_altint__impl", (DL_FUNC) &savvy_print_altint__impl, 1},
     {"savvy_print_altint_by_weird_way__impl", (DL_FUNC) &savvy_print_altint_by_weird_way__impl, 1},
     {"savvy_print_altlist__impl", (DL_FUNC) &savvy_print_altlist__impl, 1},
@@ -1060,6 +1145,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_print_numeric__impl", (DL_FUNC) &savvy_print_numeric__impl, 1},
     {"savvy_println_empty__impl", (DL_FUNC) &savvy_println_empty__impl, 0},
     {"savvy_fn__impl", (DL_FUNC) &savvy_fn__impl, 1},
+    {"savvy_in__impl", (DL_FUNC) &savvy_in__impl, 1},
     {"savvy_raise_error__impl", (DL_FUNC) &savvy_raise_error__impl, 0},
     {"savvy_rep_bool_slice__impl", (DL_FUNC) &savvy_rep_bool_slice__impl, 1},
     {"savvy_rep_bool_vec__impl", (DL_FUNC) &savvy_rep_bool_vec__impl, 1},
@@ -1071,6 +1157,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_rep_str_vec__impl", (DL_FUNC) &savvy_rep_str_vec__impl, 1},
     {"savvy_reverse_bit_scalar__impl", (DL_FUNC) &savvy_reverse_bit_scalar__impl, 1},
     {"savvy_reverse_bits__impl", (DL_FUNC) &savvy_reverse_bits__impl, 1},
+    {"savvy_safe_set_dim_mismatch__impl", (DL_FUNC) &savvy_safe_set_dim_mismatch__impl, 0},
+    {"savvy_safe_set_dim_overflow__impl", (DL_FUNC) &savvy_safe_set_dim_overflow__impl, 0},
     {"savvy_safe_stop__impl", (DL_FUNC) &savvy_safe_stop__impl, 0},
     {"savvy_safe_warn__impl", (DL_FUNC) &savvy_safe_warn__impl, 0},
     {"savvy_scalar_input_int__impl", (DL_FUNC) &savvy_scalar_input_int__impl, 1},
@@ -1114,6 +1202,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_usize_to_string__impl", (DL_FUNC) &savvy_usize_to_string__impl, 1},
     {"savvy_usize_to_string_scalar__impl", (DL_FUNC) &savvy_usize_to_string_scalar__impl, 1},
     {"savvy_var_exists_in_env__impl", (DL_FUNC) &savvy_var_exists_in_env__impl, 2},
+    {"savvy_ArgConflictStruct_new__impl", (DL_FUNC) &savvy_ArgConflictStruct_new__impl, 0},
+    {"savvy_ArgConflictStruct_self_arg__impl", (DL_FUNC) &savvy_ArgConflictStruct_self_arg__impl, 3},
     {"savvy_EmptyBag_merge__impl", (DL_FUNC) &savvy_EmptyBag_merge__impl, 2},
     {"savvy_EmptyBag_new__impl", (DL_FUNC) &savvy_EmptyBag_new__impl, 0},
 

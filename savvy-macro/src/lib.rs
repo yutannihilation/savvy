@@ -201,6 +201,22 @@ mod tests {
                 bar()
             }
         ));
+
+        // Argument name conflicts with function name (issue #80)
+        assert_snapshot_inner(parse_quote!(
+            #[savvy]
+            fn args(args: ListSexp) -> savvy::Result<savvy::Sexp> {
+                Ok(args.into())
+            }
+        ));
+
+        // Function name matches default mangled arg name
+        assert_snapshot_inner(parse_quote!(
+            #[savvy]
+            fn args__(args: i32, args_: i32) -> savvy::Result<()> {
+                Ok(())
+            }
+        ));
     }
 
     fn assert_snapshot_inner_impl(orig: &syn::ItemImpl) {

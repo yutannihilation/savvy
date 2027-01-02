@@ -501,10 +501,16 @@ where
 {
     let dim = dim.as_ref();
     let mut dim_sexp = unsafe { OwnedIntegerSexp::new_without_init(dim.len())? };
-    dim.iter()
-        .enumerate()
-        .for_each(|(i, &v)| dim_sexp[i] = v.try_into().unwrap_or_default());
-    unsafe { savvy_ffi::Rf_setAttrib(value, savvy_ffi::R_DimSymbol, dim_sexp.inner()) };
+    for (i, &v) in dim.iter().enumerate() {
+        dim_sexp[i] = v
+            .try_into()
+            .map_err(|_| crate::savvy_err!("dim value at index {i} is out of range for i32"))?;
+    }
+    unsafe {
+        crate::unwind_protect(|| {
+            savvy_ffi::Rf_setAttrib(value, savvy_ffi::R_DimSymbol, dim_sexp.inner())
+        })?;
+    }
     Ok(())
 }
 
@@ -661,7 +667,7 @@ pub(crate) use impl_common_sexp_ops_owned;
 
 #[cfg(feature = "savvy-test")]
 mod test {
-    use crate::{NotAvailableValue, OwnedIntegerSexp};
+    use crate::{Error, NotAvailableValue, OwnedIntegerSexp};
 
     #[test]
     fn test_string_attributes() -> crate::Result<()> {
@@ -672,6 +678,30 @@ mod test {
         assert_eq!(x.get_names(), Some(vec!["a", <&str>::na()]));
         assert!(x.get_names().unwrap()[1].is_na());
         assert_eq!(x.get_class(), Some(vec!["foo", "bar"]));
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_set_dim() -> crate::Result<()> {
+        let mut x = OwnedIntegerSexp::new(6)?;
+        x.set_dim(&[2, 3])?;
+        assert_eq!(x.get_dim(), Some(&[2, 3][..]));
+
+        // Mismatched dimension length returns an error caught by unwind_protect()
+        let mut x = OwnedIntegerSexp::new(5)?;
+        assert!(matches!(x.set_dim(&[2, 3]), Err(Error::Aborted(_))));
+
+        // Negative dimension returns an error caught by unwind_protect()
+        let mut x = OwnedIntegerSexp::new(0)?;
+        assert!(matches!(x.set_dim(&[-1, 0]), Err(Error::Aborted(_))));
+
+        // Out-of-range dimension for i32 returns an error instead of becoming 0
+        let mut x = OwnedIntegerSexp::new(0)?;
+        assert!(matches!(
+            x.set_dim(&[3_000_000_000_u64, 5]),
+            Err(Error::GeneralError(_))
+        ));
 
         Ok(())
     }

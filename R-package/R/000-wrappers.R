@@ -123,6 +123,16 @@ NULL
 }
 
 
+`args` <- function(`args`) {
+  .Call(savvy_args__impl, `args`)
+}
+
+
+`args__` <- function(`args`, `args_`) {
+  .Call(savvy_args____impl, `args`, `args_`)
+}
+
+
 `call_with_args` <- function(`fun`) {
   .Call(savvy_call_with_args__impl, `fun`)
 }
@@ -135,6 +145,11 @@ NULL
 
 `check_altint_ref` <- function(`x`) {
   invisible(.Call(savvy_check_altint_ref__impl, `x`))
+}
+
+
+`conflict_internal_names` <- function(`orig_hook`, `result`, `savvy_conflict_internal_names_inner`) {
+  .Call(savvy_conflict_internal_names__impl, `orig_hook`, `result`, `savvy_conflict_internal_names_inner`)
 }
 
 
@@ -240,6 +255,16 @@ NULL
 }
 
 
+`filter_logical_false` <- function(`x`) {
+  .Call(savvy_filter_logical_false__impl, `x`)
+}
+
+
+`filter_raw_odd` <- function(`x`) {
+  .Call(savvy_filter_raw_odd__impl, `x`)
+}
+
+
 `filter_real_negative` <- function(`x`) {
   .Call(savvy_filter_real_negative__impl, `x`)
 }
@@ -286,6 +311,21 @@ NULL
 
 `fun_mod1_1_foo` <- function() {
   invisible(.Call(savvy_fun_mod1_1_foo__impl))
+}
+
+
+`fun_mod4` <- function() {
+  invisible(.Call(savvy_fun_mod4__impl))
+}
+
+
+`fun_mod4_1_foo` <- function() {
+  invisible(.Call(savvy_fun_mod4_1_foo__impl))
+}
+
+
+`fun_mod5` <- function() {
+  invisible(.Call(savvy_fun_mod5__impl))
 }
 
 
@@ -446,6 +486,16 @@ NULL
 }
 
 
+`panic_after_reentrant_call` <- function(`fun`) {
+  invisible(.Call(savvy_panic_after_reentrant_call__impl, `fun`))
+}
+
+
+`panic_on_worker_thread` <- function() {
+  invisible(.Call(savvy_panic_on_worker_thread__impl))
+}
+
+
 `print_altint` <- function(`x`) {
   invisible(.Call(savvy_print_altint__impl, `x`))
 }
@@ -532,6 +582,11 @@ NULL
 }
 
 
+`in` <- function(`in`) {
+  .Call(savvy_in__impl, `in`)
+}
+
+
 `raise_error` <- function() {
   .Call(savvy_raise_error__impl)
 }
@@ -588,6 +643,16 @@ NULL
 #' @param x A raw vector.
 `reverse_bits` <- function(`x`) {
   .Call(savvy_reverse_bits__impl, `x`)
+}
+
+
+`safe_set_dim_mismatch` <- function() {
+  invisible(.Call(savvy_safe_set_dim_mismatch__impl))
+}
+
+
+`safe_set_dim_overflow` <- function() {
+  invisible(.Call(savvy_safe_set_dim_overflow__impl))
 }
 
 
@@ -828,6 +893,41 @@ NULL
 
 `var_exists_in_env` <- function(`name`, `env` = NULL) {
   .Call(savvy_var_exists_in_env__impl, `name`, `env`)
+}
+
+### wrapper functions for ArgConflictStruct
+
+`ArgConflictStruct_self_arg` <- function(self) {
+  function(`self__`, `self_arg`) {
+    .Call(savvy_ArgConflictStruct_self_arg__impl, `self`, `self__`, `self_arg`)
+  }
+}
+
+`.savvy_wrap_ArgConflictStruct` <- function(ptr) {
+  e <- new.env(parent = emptyenv())
+  e$.ptr <- ptr
+  e$`self_arg` <- `ArgConflictStruct_self_arg`(ptr)
+
+  class(e) <- c("savvyExamples::ArgConflictStruct", "ArgConflictStruct", "savvy_savvyExamples__sealed")
+  e
+}
+
+
+
+`ArgConflictStruct` <- new.env(parent = emptyenv())
+
+### associated functions for ArgConflictStruct
+
+`ArgConflictStruct`$`new` <- function() {
+  .savvy_wrap_ArgConflictStruct(.Call(savvy_ArgConflictStruct_new__impl))
+}
+
+
+class(`ArgConflictStruct`) <- c("savvyExamples::ArgConflictStruct__bundle", "savvy_savvyExamples__sealed")
+
+#' @export
+`print.savvyExamples::ArgConflictStruct__bundle` <- function(x, ...) {
+  cat('savvyExamples::ArgConflictStruct\n')
 }
 
 ### wrapper functions for EmptyBag

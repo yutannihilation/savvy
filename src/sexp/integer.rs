@@ -297,17 +297,16 @@ impl OwnedIntegerSexp {
                 let _inner_guard = local_protect(inner);
                 let raw = unsafe { INTEGER(inner) };
 
-                let mut last_index = 0;
+                let mut new_len = 0;
                 for (i, v) in iter.enumerate() {
                     // The upper bound of size_hint() is just for optimization
                     // and what we should not trust.
                     assert_len(upper, i)?;
                     unsafe { *(raw.add(i)) = v };
 
-                    last_index = i;
+                    new_len = i + 1;
                 }
 
-                let new_len = last_index + 1;
                 if new_len == upper {
                     // If the length is the same as expected, use it as it is.
                     Self::new_from_raw_sexp(inner, upper)
@@ -315,10 +314,14 @@ impl OwnedIntegerSexp {
                     // If the length is shorter than expected, re-allocate a new
                     // SEXP and copy the values into it.
                     let out = unsafe { Self::new_without_init(new_len)? };
-                    let dst = unsafe { std::slice::from_raw_parts_mut(out.raw, new_len) };
-                    // `raw` is longer than new_len, but the elements over new_len are ignored
-                    let src = unsafe { std::slice::from_raw_parts(raw, new_len) };
-                    dst.copy_from_slice(src);
+                    if new_len > 0 {
+                        // Guard against passing a 0-length SEXP's data pointer to
+                        // `slice::from_raw_parts*()`, as it may be null or unaligned.
+                        let dst = unsafe { std::slice::from_raw_parts_mut(out.raw, new_len) };
+                        // `raw` is longer than new_len, but the elements over new_len are ignored
+                        let src = unsafe { std::slice::from_raw_parts(raw, new_len) };
+                        dst.copy_from_slice(src);
+                    }
 
                     Ok(out)
                 }

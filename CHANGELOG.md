@@ -18,11 +18,17 @@
 
 ### Bug fixes
 
+- Wrap R API calls that can raise an error with `unwind_protect()` so Rust destructors run on error, including `set_dim()`, `OwnedListSexp::new()`, `FunctionArgs::add()`, `FunctionSexp::call()`, and ALTREP creation. `set_dim()` also now returns an error if a dimension value does not fit in `i32` instead of silently turning it into `0` (#495).
 - `r_warn()` now returns an error if the message contains a NUL character, instead of showing an empty warning (#502).
 - `eval_parse_text()` now returns an error if the input contains a NUL character, instead of panicking (#502).
 - Passing the same object to multiple arguments (including `self`) is now an error if at least one of them is `&mut T` or `T` (e.g., `x$merge(x)` for `fn merge(&mut self, other: &Foo)`). Previously, this was undefined behavior and could read freed memory. Passing the same object is still allowed when all arguments are `&T` (#498).
 - `r_println!()` and `r_eprintln!()` without arguments now print a line break instead of nothing, and `savvy_err!()` without arguments is now a compile error (#501).
 - `savvy-cli update` now errors with a fix suggestion when it encounters qualified attributes such as `#[savvy::savvy]` or `#[savvy::savvy_init]` (#487).
+- `savvy-cli` now supports the `foo.rs` + `foo/bar.rs` module layout, inline `mod` blocks with external child modules, and `#[path = "..."]` attributes (#485).
+- The panic hook is now installed once instead of replacing and restoring the global panic hook on every `#[savvy]` call. Panics on background threads (e.g. `rayon` workers) now delegate to the previous panic hook instead of calling R's `REprintf()` off the main thread (#497).
+- `Owned*Sexp::try_from_iter()` now returns an empty vector instead of a length-1 vector of uninitialized memory or crashing when an iterator with an upper `size_hint()` yields no elements (#481).
+- Doc examples containing Rust attributes (e.g., `#[derive(Debug)]`) no longer break `savvy-cli update`, `savvy-cli test`, or `savvy-cli extract-tests`; doctest `#` line hiding now follows rustdoc's rules (`#`, `# `, and `##` escaping) (#486).
+- `#[savvy]` functions now compile when an argument has the same name as the function itself, `self__`, or internal identifiers used in generated Rust wrappers such as `savvy_<fn>_inner` (#80).
 - ALTREP methods now cleanly raise an R error when the underlying external pointer is null (e.g., after `try_from_altrep()` consumes it) or when a Rust panic occurs inside an ALTREP trait method, instead of aborting, segfaulting, or returning bogus fallback values (#221).
 
 ### Minor improvements

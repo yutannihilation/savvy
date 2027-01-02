@@ -341,7 +341,14 @@ test_that("panic inside ALTREP method raises R error instead of aborting", {
   x <- altint_panic()
 
   expect_equal(length(x), 3L)
-  expect_error(x[1], "altrep panic in elt")
-  expect_error(sum(x), "altrep panic in elt")
-  expect_error(as.character(x), "altrep panic in elt")
+
+  msg <- capture.output(
+    {
+      expect_error(x[1], "panic happened")
+      expect_error(sum(x), "panic happened")
+      expect_error(as.character(x), "panic happened")
+    },
+    type = "message"
+  )
+  expect_true(any(grepl("altrep panic in elt", msg, fixed = TRUE)))
 })

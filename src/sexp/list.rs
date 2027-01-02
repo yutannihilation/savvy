@@ -228,20 +228,24 @@ impl OwnedListSexp {
         // >  expressions and character vectors (the cases where the elements
         // >  are themselves R objects).
 
-        let names = if named {
-            let names = OwnedStringSexp::new(len)?;
-            unsafe { Rf_setAttrib(out, R_NamesSymbol, names.inner()) };
-            Some(names)
-        } else {
-            None
-        };
-
-        Ok(Self {
+        // Construct `Self` before allocating `names` / setting the attribute so
+        // `token` is released on error.
+        let mut res = Self {
             values: ListSexp(out),
-            names,
+            names: None,
             token,
             len,
-        })
+        };
+
+        if named {
+            let names = OwnedStringSexp::new(len)?;
+            unsafe {
+                crate::unwind_protect(|| Rf_setAttrib(out, R_NamesSymbol, names.inner()))?;
+            }
+            res.names = Some(names);
+        }
+
+        Ok(res)
     }
 }
 
