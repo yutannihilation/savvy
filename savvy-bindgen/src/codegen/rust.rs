@@ -4,6 +4,38 @@ use crate::ir::savvy_fn::{SavvyFnReturnType, UserDefinedStructReturnType};
 use crate::{SavvyFn, SavvyFnType};
 
 impl SavvyFn {
+    /// Generates the checks that the same object is not passed to multiple
+    /// arguments when at least one of them requires exclusive access.
+    fn generate_alias_checks(&self) -> Vec<syn::Stmt> {
+        let mut objs: Vec<(syn::Ident, bool)> = Vec::new();
+
+        if let SavvyFnType::Method {
+            reference,
+            mutability,
+            ..
+        } = &self.fn_type
+        {
+            objs.push((parse_quote!(self__), *mutability || !*reference));
+        }
+
+        objs.extend(
+            self.args
+                .iter()
+                .filter(|arg| arg.is_user_defined_type())
+                .map(|arg| (arg.pat(), arg.is_exclusive())),
+        );
+
+        let mut out = Vec::new();
+        for (i, (x, x_exclusive)) in objs.iter().enumerate() {
+            for (y, y_exclusive) in &objs[i + 1..] {
+                if *x_exclusive || *y_exclusive {
+                    out.push(parse_quote!(savvy::assert_not_aliased(#x, #y)?;));
+                }
+            }
+        }
+        out
+    }
+
     pub fn generate_inner_fn(&self) -> syn::ItemFn {
         let fn_name_orig = &self.fn_name;
         let fn_name_inner = self.fn_name_inner();
@@ -82,6 +114,10 @@ impl SavvyFn {
                 )
             }
         };
+
+        // This must come before any argument (including `self__`) is converted
+        // to a reference or an owned value.
+        out.block.stmts.splice(0..0, self.generate_alias_checks());
 
         // If the original return type is not wrapped with Result, it needs to be wrapped with Ok()
 

@@ -88,6 +88,22 @@ pub unsafe fn get_external_pointer_addr(
     Ok(ptr)
 }
 
+/// Returns an error if the two `SEXP`s are the same external pointer.
+///
+/// This is intended to be used only in savvy-bindgen. Note that enums also come
+/// here, but they are integers, so it's fine to pass the same one twice.
+/// `NULL` (for `Option<...>`) is also not an external pointer, so passing `NULL`
+/// twice is allowed.
+pub fn assert_not_aliased(x: SEXP, y: SEXP) -> crate::error::Result<()> {
+    if x == y && Sexp(x).is_external_pointer() {
+        return Err(crate::savvy_err!(
+            "The same object cannot be passed to multiple arguments when one of them is mutated or consumed"
+        ));
+    }
+
+    Ok(())
+}
+
 /// Takes the value of the external pointer and set the pointer to null.
 ///
 /// # Safety

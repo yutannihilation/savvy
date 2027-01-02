@@ -1,6 +1,12 @@
 # Changelog
 
 <!-- next-header -->
+## [Unreleased] (ReleaseDate)
+
+### Bug fixes
+
+- Passing the same object to multiple arguments (including `self`) is now an error if at least one of them is `&mut T` or `T` (e.g., `x$merge(x)` for `fn merge(&mut self, other: &Foo)`). Previously, this was undefined behavior and could read freed memory. Passing the same object is still allowed when all arguments are `&T` (#498).
+
 ## [v0.11.1] (2026-12-29)
 
 This release focuses on fixing a CRAN check NOTE on R-devel and Windows build/runtime failures with Rust >= 1.100 and >= 1.101. Because `savvy-cli update` only regenerates the C/R wrapper files and does not modify build templates, existing packages need both an automatic binding update and manual updates to their Windows build files:

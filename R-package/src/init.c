@@ -304,6 +304,11 @@ SEXP savvy_is_obj__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_is_same_foo_enum__impl(SEXP c_arg__x, SEXP c_arg__y) {
+    SEXP res = savvy_is_same_foo_enum__ffi(c_arg__x, c_arg__y);
+    return handle_result(res);
+}
+
 SEXP savvy_is_scalar_na__impl(SEXP c_arg__x) {
     SEXP res = savvy_is_scalar_na__ffi(c_arg__x);
     return handle_result(res);
@@ -321,6 +326,11 @@ SEXP savvy_list_with_no_names__impl(void) {
 
 SEXP savvy_list_with_no_values__impl(void) {
     SEXP res = savvy_list_with_no_values__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_merge_int_bag__impl(SEXP c_arg__x, SEXP c_arg__y) {
+    SEXP res = savvy_merge_int_bag__ffi(c_arg__x, c_arg__y);
     return handle_result(res);
 }
 
@@ -594,6 +604,11 @@ SEXP savvy_sum_real__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_swap_optional_int_bags__impl(SEXP c_arg__x, SEXP c_arg__y) {
+    SEXP res = savvy_swap_optional_int_bags__ffi(c_arg__x, c_arg__y);
+    return handle_result(res);
+}
+
 SEXP savvy_times_any_int__impl(SEXP c_arg__x, SEXP c_arg__y) {
     SEXP res = savvy_times_any_int__ffi(c_arg__x, c_arg__y);
     return handle_result(res);
@@ -684,6 +699,16 @@ SEXP savvy_var_exists_in_env__impl(SEXP c_arg__name, SEXP c_arg__env) {
     return handle_result(res);
 }
 
+SEXP savvy_EmptyBag_merge__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_EmptyBag_merge__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_EmptyBag_new__impl(void) {
+    SEXP res = savvy_EmptyBag_new__ffi();
+    return handle_result(res);
+}
+
 
 SEXP savvy_FooEnum_print__impl(SEXP self__) {
     SEXP res = savvy_FooEnum_print__ffi(self__);
@@ -702,6 +727,51 @@ SEXP savvy_FooWithDefault_default_value_method__impl(SEXP self__, SEXP c_arg__x)
 
 SEXP savvy_FooWithDefault_new__impl(SEXP c_arg__default_value) {
     SEXP res = savvy_FooWithDefault_new__ffi(c_arg__default_value);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_consume_with_ref__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_consume_with_ref__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_len__impl(SEXP self__) {
+    SEXP res = savvy_IntBag_len__ffi(self__);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_merge__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_merge__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_merge_optional__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_merge_optional__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_new__impl(SEXP c_arg__n) {
+    SEXP res = savvy_IntBag_new__ffi(c_arg__n);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_same_len__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_same_len__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_same_len_consume__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_same_len_consume__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_swap__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_swap__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_swap_optional__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_swap_optional__ffi(self__, c_arg__other);
     return handle_result(res);
 }
 
@@ -857,10 +927,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_is_built_with_debug__impl", (DL_FUNC) &savvy_is_built_with_debug__impl, 0},
     {"savvy_is_numeric__impl", (DL_FUNC) &savvy_is_numeric__impl, 1},
     {"savvy_is_obj__impl", (DL_FUNC) &savvy_is_obj__impl, 1},
+    {"savvy_is_same_foo_enum__impl", (DL_FUNC) &savvy_is_same_foo_enum__impl, 2},
     {"savvy_is_scalar_na__impl", (DL_FUNC) &savvy_is_scalar_na__impl, 1},
     {"savvy_list_with_names_and_values__impl", (DL_FUNC) &savvy_list_with_names_and_values__impl, 0},
     {"savvy_list_with_no_names__impl", (DL_FUNC) &savvy_list_with_no_names__impl, 0},
     {"savvy_list_with_no_values__impl", (DL_FUNC) &savvy_list_with_no_values__impl, 0},
+    {"savvy_merge_int_bag__impl", (DL_FUNC) &savvy_merge_int_bag__impl, 2},
     {"savvy_must_panic__impl", (DL_FUNC) &savvy_must_panic__impl, 0},
     {"savvy_new_bool__impl", (DL_FUNC) &savvy_new_bool__impl, 1},
     {"savvy_new_complex__impl", (DL_FUNC) &savvy_new_complex__impl, 1},
@@ -915,6 +987,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_set_var_in_env__impl", (DL_FUNC) &savvy_set_var_in_env__impl, 3},
     {"savvy_sum_int__impl", (DL_FUNC) &savvy_sum_int__impl, 1},
     {"savvy_sum_real__impl", (DL_FUNC) &savvy_sum_real__impl, 1},
+    {"savvy_swap_optional_int_bags__impl", (DL_FUNC) &savvy_swap_optional_int_bags__impl, 2},
     {"savvy_times_any_int__impl", (DL_FUNC) &savvy_times_any_int__impl, 2},
     {"savvy_times_any_real__impl", (DL_FUNC) &savvy_times_any_real__impl, 2},
     {"savvy_times_two_int__impl", (DL_FUNC) &savvy_times_two_int__impl, 1},
@@ -933,11 +1006,22 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_usize_to_string__impl", (DL_FUNC) &savvy_usize_to_string__impl, 1},
     {"savvy_usize_to_string_scalar__impl", (DL_FUNC) &savvy_usize_to_string_scalar__impl, 1},
     {"savvy_var_exists_in_env__impl", (DL_FUNC) &savvy_var_exists_in_env__impl, 2},
+    {"savvy_EmptyBag_merge__impl", (DL_FUNC) &savvy_EmptyBag_merge__impl, 2},
+    {"savvy_EmptyBag_new__impl", (DL_FUNC) &savvy_EmptyBag_new__impl, 0},
 
     {"savvy_FooEnum_print__impl", (DL_FUNC) &savvy_FooEnum_print__impl, 1},
     {"savvy_FooWithDefault_default_value_associated_fn__impl", (DL_FUNC) &savvy_FooWithDefault_default_value_associated_fn__impl, 1},
     {"savvy_FooWithDefault_default_value_method__impl", (DL_FUNC) &savvy_FooWithDefault_default_value_method__impl, 2},
     {"savvy_FooWithDefault_new__impl", (DL_FUNC) &savvy_FooWithDefault_new__impl, 1},
+    {"savvy_IntBag_consume_with_ref__impl", (DL_FUNC) &savvy_IntBag_consume_with_ref__impl, 2},
+    {"savvy_IntBag_len__impl", (DL_FUNC) &savvy_IntBag_len__impl, 1},
+    {"savvy_IntBag_merge__impl", (DL_FUNC) &savvy_IntBag_merge__impl, 2},
+    {"savvy_IntBag_merge_optional__impl", (DL_FUNC) &savvy_IntBag_merge_optional__impl, 2},
+    {"savvy_IntBag_new__impl", (DL_FUNC) &savvy_IntBag_new__impl, 1},
+    {"savvy_IntBag_same_len__impl", (DL_FUNC) &savvy_IntBag_same_len__impl, 2},
+    {"savvy_IntBag_same_len_consume__impl", (DL_FUNC) &savvy_IntBag_same_len_consume__impl, 2},
+    {"savvy_IntBag_swap__impl", (DL_FUNC) &savvy_IntBag_swap__impl, 2},
+    {"savvy_IntBag_swap_optional__impl", (DL_FUNC) &savvy_IntBag_swap_optional__impl, 2},
     {"savvy_Person_another_person__impl", (DL_FUNC) &savvy_Person_another_person__impl, 1},
     {"savvy_Person_associated_function__impl", (DL_FUNC) &savvy_Person_associated_function__impl, 0},
     {"savvy_Person_name__impl", (DL_FUNC) &savvy_Person_name__impl, 1},
