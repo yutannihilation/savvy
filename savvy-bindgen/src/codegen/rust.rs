@@ -4,6 +4,38 @@ use crate::ir::savvy_fn::{SavvyFnReturnType, UserDefinedStructReturnType};
 use crate::{SavvyFn, SavvyFnType};
 
 impl SavvyFn {
+    /// Generates the checks that the same object is not passed to multiple
+    /// arguments when at least one of them requires exclusive access.
+    fn generate_alias_checks(&self) -> Vec<syn::Stmt> {
+        let mut objs: Vec<(syn::Ident, bool)> = Vec::new();
+
+        if let SavvyFnType::Method {
+            reference,
+            mutability,
+            ..
+        } = &self.fn_type
+        {
+            objs.push((parse_quote!(self__), *mutability || !*reference));
+        }
+
+        objs.extend(
+            self.args
+                .iter()
+                .filter(|arg| arg.is_user_defined_type())
+                .map(|arg| (arg.pat(), arg.is_exclusive())),
+        );
+
+        let mut out = Vec::new();
+        for (i, (x, x_exclusive)) in objs.iter().enumerate() {
+            for (y, y_exclusive) in &objs[i + 1..] {
+                if *x_exclusive || *y_exclusive {
+                    out.push(parse_quote!(savvy::assert_not_aliased(#x, #y)?;));
+                }
+            }
+        }
+        out
+    }
+
     pub fn generate_inner_fn(&self) -> syn::ItemFn {
         let fn_name_orig = &self.fn_name;
         let fn_name_inner = self.fn_name_inner();
@@ -15,6 +47,7 @@ impl SavvyFn {
             .map(|arg| arg.to_rust_type_inner())
             .collect();
 
+        let alias_checks = self.generate_alias_checks();
         let stmts_additional = &self.stmts_additional;
         let attrs = &self.attrs;
 
@@ -25,6 +58,7 @@ impl SavvyFn {
             SavvyFnType::BareFunction | SavvyFnType::InitFunction => parse_quote!(
                 #(#attrs)*
                 unsafe fn #fn_name_inner( #(#args_pat: #args_ty),* ) #ret_ty {
+                    #(#alias_checks)*
                     #(#stmts_additional)*
                     #fn_name_orig(#(#args_pat),*)
                 }
@@ -44,6 +78,7 @@ impl SavvyFn {
                     #(#attrs)*
                     #[allow(non_snake_case)]
                     unsafe fn #fn_name_inner(self__: savvy::ffi::SEXP, #(#args_pat: #args_ty),* ) #ret_ty {
+                        #(#alias_checks)*
                         let self__ = <&#mut_token #ty>::try_from(savvy::Sexp(self__))?;
                         #(#stmts_additional)*
 
@@ -61,6 +96,7 @@ impl SavvyFn {
                     #(#attrs)*
                     #[allow(non_snake_case)]
                     unsafe fn #fn_name_inner(self__: savvy::ffi::SEXP, #(#args_pat: #args_ty),* ) #ret_ty {
+                        #(#alias_checks)*
                         let self__ = <#ty>::try_from(savvy::Sexp(self__))?;
                         #(#stmts_additional)*
 
@@ -75,6 +111,7 @@ impl SavvyFn {
                     #(#attrs)*
                     #[allow(non_snake_case)]
                     unsafe fn #fn_name_inner(#(#args_pat: #args_ty),* ) #ret_ty {
+                        #(#alias_checks)*
                         #(#stmts_additional)*
 
                         #ty::#fn_name_orig(#(#args_pat),*)

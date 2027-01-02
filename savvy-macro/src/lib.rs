@@ -185,6 +185,44 @@ mod tests {
         ));
     }
 
+    fn assert_snapshot_inner_impl(orig: &syn::ItemImpl) {
+        for item_fn in SavvyImpl::new(orig).expect("Failed to parse an impl").fns {
+            let result = item_fn.generate_inner_fn();
+            let formatted = unparse(&parse_quote!(#result));
+            let lines = formatted.lines().collect::<Vec<&str>>();
+            insta::assert_yaml_snapshot!(lines);
+        }
+    }
+
+    // If one of the arguments is `&mut T` or `T`, the generated code must check
+    // the same object is not passed to another argument.
+    #[test]
+    fn test_generate_inner_fn_alias_checks() {
+        assert_snapshot_inner_impl(&parse_quote!(
+            #[savvy]
+            impl Foo {
+                // checked
+                fn ref_mut_and_ref(&mut self, other: &Foo) -> savvy::Result<()> {
+                    Ok(())
+                }
+                fn ref_and_owned(&self, other: Foo) -> savvy::Result<()> {
+                    Ok(())
+                }
+                // only the pairs that contain `y` are checked
+                fn associated(x: &Foo, y: &mut Foo, z: Option<&Foo>) -> savvy::Result<()> {
+                    Ok(())
+                }
+                // not checked
+                fn ref_and_ref(&self, other: &Foo) -> savvy::Result<()> {
+                    Ok(())
+                }
+                fn ref_mut_only(&mut self, x: &str, y: RealSexp) -> savvy::Result<()> {
+                    Ok(())
+                }
+            }
+        ));
+    }
+
     fn assert_snapshot_ffi(orig: syn::ItemFn) {
         let result = SavvyFn::from_fn(&orig, false)
             .expect("Failed to parse an impl")

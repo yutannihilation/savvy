@@ -300,6 +300,13 @@ NULL
 }
 
 
+`is_same_foo_enum` <- function(`x`, `y`) {
+  `x` <- .savvy_extract_ptr(`x`, "savvyExamples::FooEnum")
+  `y` <- .savvy_extract_ptr(`y`, "savvyExamples::FooEnum")
+  .Call(savvy_is_same_foo_enum__impl, `x`, `y`)
+}
+
+
 `is_scalar_na` <- function(`x`) {
   .Call(savvy_is_scalar_na__impl, `x`)
 }
@@ -317,6 +324,13 @@ NULL
 
 `list_with_no_values` <- function() {
   .Call(savvy_list_with_no_values__impl)
+}
+
+
+`merge_int_bag` <- function(`x`, `y`) {
+  `x` <- .savvy_extract_ptr(`x`, "savvyExamples::IntBag")
+  `y` <- .savvy_extract_ptr(`y`, "savvyExamples::IntBag")
+  invisible(.Call(savvy_merge_int_bag__impl, `x`, `y`))
 }
 
 
@@ -886,6 +900,73 @@ class(`FooWithDefault`) <- c("savvyExamples::FooWithDefault__bundle", "savvy_sav
 #' @export
 `print.savvyExamples::FooWithDefault__bundle` <- function(x, ...) {
   cat('savvyExamples::FooWithDefault\n')
+}
+
+### wrapper functions for IntBag
+
+`IntBag_len` <- function(self) {
+  function() {
+    .Call(savvy_IntBag_len__impl, `self`)
+  }
+}
+
+`IntBag_merge` <- function(self) {
+  function(`other`) {
+    `other` <- .savvy_extract_ptr(`other`, "savvyExamples::IntBag")
+    invisible(.Call(savvy_IntBag_merge__impl, `self`, `other`))
+  }
+}
+
+`IntBag_merge_optional` <- function(self) {
+  function(`other` = NULL) {
+    `other` <- .savvy_extract_ptr(`other`, "savvyExamples::IntBag")
+    invisible(.Call(savvy_IntBag_merge_optional__impl, `self`, `other`))
+  }
+}
+
+`IntBag_same_len` <- function(self) {
+  function(`other`) {
+    `other` <- .savvy_extract_ptr(`other`, "savvyExamples::IntBag")
+    .Call(savvy_IntBag_same_len__impl, `self`, `other`)
+  }
+}
+
+`IntBag_same_len_consume` <- function(self) {
+  function(`other`) {
+    `other` <- .savvy_extract_ptr(`other`, "savvyExamples::IntBag")
+    .Call(savvy_IntBag_same_len_consume__impl, `self`, `other`)
+  }
+}
+
+`.savvy_wrap_IntBag` <- function(ptr) {
+  e <- new.env(parent = emptyenv())
+  e$.ptr <- ptr
+  e$`len` <- `IntBag_len`(ptr)
+  e$`merge` <- `IntBag_merge`(ptr)
+  e$`merge_optional` <- `IntBag_merge_optional`(ptr)
+  e$`same_len` <- `IntBag_same_len`(ptr)
+  e$`same_len_consume` <- `IntBag_same_len_consume`(ptr)
+
+  class(e) <- c("savvyExamples::IntBag", "IntBag", "savvy_savvyExamples__sealed")
+  e
+}
+
+
+
+`IntBag` <- new.env(parent = emptyenv())
+
+### associated functions for IntBag
+
+`IntBag`$`new` <- function(`n`) {
+  .savvy_wrap_IntBag(.Call(savvy_IntBag_new__impl, `n`))
+}
+
+
+class(`IntBag`) <- c("savvyExamples::IntBag__bundle", "savvy_savvyExamples__sealed")
+
+#' @export
+`print.savvyExamples::IntBag__bundle` <- function(x, ...) {
+  cat('savvyExamples::IntBag\n')
 }
 
 ### wrapper functions for Person

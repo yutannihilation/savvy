@@ -304,6 +304,11 @@ SEXP savvy_is_obj__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_is_same_foo_enum__impl(SEXP c_arg__x, SEXP c_arg__y) {
+    SEXP res = savvy_is_same_foo_enum__ffi(c_arg__x, c_arg__y);
+    return handle_result(res);
+}
+
 SEXP savvy_is_scalar_na__impl(SEXP c_arg__x) {
     SEXP res = savvy_is_scalar_na__ffi(c_arg__x);
     return handle_result(res);
@@ -321,6 +326,11 @@ SEXP savvy_list_with_no_names__impl(void) {
 
 SEXP savvy_list_with_no_values__impl(void) {
     SEXP res = savvy_list_with_no_values__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_merge_int_bag__impl(SEXP c_arg__x, SEXP c_arg__y) {
+    SEXP res = savvy_merge_int_bag__ffi(c_arg__x, c_arg__y);
     return handle_result(res);
 }
 
@@ -705,6 +715,36 @@ SEXP savvy_FooWithDefault_new__impl(SEXP c_arg__default_value) {
     return handle_result(res);
 }
 
+SEXP savvy_IntBag_len__impl(SEXP self__) {
+    SEXP res = savvy_IntBag_len__ffi(self__);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_merge__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_merge__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_merge_optional__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_merge_optional__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_new__impl(SEXP c_arg__n) {
+    SEXP res = savvy_IntBag_new__ffi(c_arg__n);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_same_len__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_same_len__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
+SEXP savvy_IntBag_same_len_consume__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_IntBag_same_len_consume__ffi(self__, c_arg__other);
+    return handle_result(res);
+}
+
 SEXP savvy_Person_another_person__impl(SEXP self__) {
     SEXP res = savvy_Person_another_person__ffi(self__);
     return handle_result(res);
@@ -857,10 +897,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_is_built_with_debug__impl", (DL_FUNC) &savvy_is_built_with_debug__impl, 0},
     {"savvy_is_numeric__impl", (DL_FUNC) &savvy_is_numeric__impl, 1},
     {"savvy_is_obj__impl", (DL_FUNC) &savvy_is_obj__impl, 1},
+    {"savvy_is_same_foo_enum__impl", (DL_FUNC) &savvy_is_same_foo_enum__impl, 2},
     {"savvy_is_scalar_na__impl", (DL_FUNC) &savvy_is_scalar_na__impl, 1},
     {"savvy_list_with_names_and_values__impl", (DL_FUNC) &savvy_list_with_names_and_values__impl, 0},
     {"savvy_list_with_no_names__impl", (DL_FUNC) &savvy_list_with_no_names__impl, 0},
     {"savvy_list_with_no_values__impl", (DL_FUNC) &savvy_list_with_no_values__impl, 0},
+    {"savvy_merge_int_bag__impl", (DL_FUNC) &savvy_merge_int_bag__impl, 2},
     {"savvy_must_panic__impl", (DL_FUNC) &savvy_must_panic__impl, 0},
     {"savvy_new_bool__impl", (DL_FUNC) &savvy_new_bool__impl, 1},
     {"savvy_new_complex__impl", (DL_FUNC) &savvy_new_complex__impl, 1},
@@ -938,6 +980,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_FooWithDefault_default_value_associated_fn__impl", (DL_FUNC) &savvy_FooWithDefault_default_value_associated_fn__impl, 1},
     {"savvy_FooWithDefault_default_value_method__impl", (DL_FUNC) &savvy_FooWithDefault_default_value_method__impl, 2},
     {"savvy_FooWithDefault_new__impl", (DL_FUNC) &savvy_FooWithDefault_new__impl, 1},
+    {"savvy_IntBag_len__impl", (DL_FUNC) &savvy_IntBag_len__impl, 1},
+    {"savvy_IntBag_merge__impl", (DL_FUNC) &savvy_IntBag_merge__impl, 2},
+    {"savvy_IntBag_merge_optional__impl", (DL_FUNC) &savvy_IntBag_merge_optional__impl, 2},
+    {"savvy_IntBag_new__impl", (DL_FUNC) &savvy_IntBag_new__impl, 1},
+    {"savvy_IntBag_same_len__impl", (DL_FUNC) &savvy_IntBag_same_len__impl, 2},
+    {"savvy_IntBag_same_len_consume__impl", (DL_FUNC) &savvy_IntBag_same_len_consume__impl, 2},
     {"savvy_Person_another_person__impl", (DL_FUNC) &savvy_Person_another_person__impl, 1},
     {"savvy_Person_associated_function__impl", (DL_FUNC) &savvy_Person_associated_function__impl, 0},
     {"savvy_Person_name__impl", (DL_FUNC) &savvy_Person_name__impl, 1},
