@@ -244,6 +244,21 @@ NULL
 }
 
 
+`fun_mod4` <- function() {
+  invisible(.Call(savvy_fun_mod4__impl))
+}
+
+
+`fun_mod4_1_foo` <- function() {
+  invisible(.Call(savvy_fun_mod4_1_foo__impl))
+}
+
+
+`fun_mod5` <- function() {
+  invisible(.Call(savvy_fun_mod5__impl))
+}
+
+
 `get_altrep_class_name` <- function(`x`) {
   invisible(.Call(savvy_get_altrep_class_name__impl, `x`))
 }

@@ -234,6 +234,21 @@ SEXP savvy_fun_mod1_1_foo__impl(void) {
     return handle_result(res);
 }
 
+SEXP savvy_fun_mod4__impl(void) {
+    SEXP res = savvy_fun_mod4__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_fun_mod4_1_foo__impl(void) {
+    SEXP res = savvy_fun_mod4_1_foo__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_fun_mod5__impl(void) {
+    SEXP res = savvy_fun_mod5__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_get_altrep_class_name__impl(SEXP c_arg__x) {
     SEXP res = savvy_get_altrep_class_name__ffi(c_arg__x);
     return handle_result(res);
@@ -961,6 +976,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_foo_a__impl", (DL_FUNC) &savvy_foo_a__impl, 0},
     {"savvy_fun_mod1__impl", (DL_FUNC) &savvy_fun_mod1__impl, 0},
     {"savvy_fun_mod1_1_foo__impl", (DL_FUNC) &savvy_fun_mod1_1_foo__impl, 0},
+    {"savvy_fun_mod4__impl", (DL_FUNC) &savvy_fun_mod4__impl, 0},
+    {"savvy_fun_mod4_1_foo__impl", (DL_FUNC) &savvy_fun_mod4_1_foo__impl, 0},
+    {"savvy_fun_mod5__impl", (DL_FUNC) &savvy_fun_mod5__impl, 0},
     {"savvy_get_altrep_class_name__impl", (DL_FUNC) &savvy_get_altrep_class_name__impl, 1},
     {"savvy_get_altrep_package_name__impl", (DL_FUNC) &savvy_get_altrep_package_name__impl, 1},
     {"savvy_get_args__impl", (DL_FUNC) &savvy_get_args__impl, 1},
