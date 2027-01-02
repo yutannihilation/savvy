@@ -4,5 +4,32 @@
 test_that("panic doesn't crash R session", {
   skip_if_not(is_built_with_debug())
 
-  expect_error(must_panic())
+  msg <- capture.output(
+    expect_error(must_panic(), "panic happened"),
+    type = "message"
+  )
+  expect_true(any(grepl("panic occured!", msg, fixed = TRUE)))
+})
+
+test_that("worker thread panic does not run savvy's R panic hook", {
+  skip_if_not(is_built_with_debug())
+
+  msg <- capture.output(
+    expect_error(panic_on_worker_thread(), "worker thread panicked"),
+    type = "message"
+  )
+  expect_false(any(grepl("panic occured!", msg, fixed = TRUE)))
+})
+
+test_that("panic hook stays active after a re-entrant savvy call", {
+  skip_if_not(is_built_with_debug())
+
+  msg <- capture.output(
+    expect_error(
+      panic_after_reentrant_call(function() get_foo_value()),
+      "panic happened"
+    ),
+    type = "message"
+  )
+  expect_true(any(grepl("panic occured!", msg, fixed = TRUE)))
 })

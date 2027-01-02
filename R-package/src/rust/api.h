@@ -72,6 +72,8 @@ SEXP savvy_new_int__ffi(SEXP c_arg__size);
 SEXP savvy_new_real__ffi(SEXP c_arg__size);
 SEXP savvy_new_value_pair__ffi(SEXP c_arg__a, SEXP c_arg__b);
 SEXP savvy_or_logical__ffi(SEXP c_arg__x, SEXP c_arg__y);
+SEXP savvy_panic_after_reentrant_call__ffi(SEXP c_arg__fun);
+SEXP savvy_panic_on_worker_thread__ffi(void);
 SEXP savvy_print_altint__ffi(SEXP c_arg__x);
 SEXP savvy_print_altint_by_weird_way__ffi(SEXP c_arg__x);
 SEXP savvy_print_altlist__ffi(SEXP c_arg__x);

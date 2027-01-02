@@ -73,6 +73,24 @@ fn must_panic() -> savvy::Result<()> {
 }
 
 #[savvy]
+fn panic_on_worker_thread() -> savvy::Result<()> {
+    let handle = std::thread::spawn(|| {
+        panic!("worker thread panic");
+    });
+
+    match handle.join() {
+        Ok(()) => Ok(()),
+        Err(_) => Err(savvy_err!("worker thread panicked")),
+    }
+}
+
+#[savvy]
+fn panic_after_reentrant_call(fun: savvy::FunctionSexp) -> savvy::Result<()> {
+    let _ = fun.call(savvy::FunctionArgs::new())?;
+    panic!("outer panic after reentrant call");
+}
+
+#[savvy]
 fn safe_warn() -> savvy::Result<()> {
     let _ = Foo::new();
 
