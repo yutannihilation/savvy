@@ -8,8 +8,8 @@ use savvy_ffi::{
 
 use crate::{
     EnvironmentSexp, ExternalPointerSexp, FunctionSexp, IntegerSexp, ListSexp, LogicalSexp,
-    NotAvailableValue, NullSexp, ObjSexp, OwnedIntegerSexp, OwnedLogicalSexp, OwnedRawSexp,
-    OwnedRealSexp, OwnedStringSexp, RawSexp, RealSexp, StringSexp,
+    NullSexp, ObjSexp, OwnedIntegerSexp, OwnedLogicalSexp, OwnedRawSexp, OwnedRealSexp,
+    OwnedStringSexp, RawSexp, RealSexp, StringSexp,
 };
 
 #[cfg(feature = "complex")]
@@ -457,21 +457,21 @@ pub(crate) unsafe fn get_string_attrib_by_symbol(value: &SEXP, attr: SEXP) -> Op
     let sexp = unsafe { savvy_ffi::Rf_getAttrib(*value, attr) };
 
     if sexp == unsafe { savvy_ffi::R_NilValue } {
-        None
-    // Bravely assume the attribute is always a valid STRSXP.
-    } else {
-        let len = unsafe { Rf_xlength(sexp) as usize };
-        let mut out = Vec::with_capacity(len);
-        for i in 0..len {
-            let e = unsafe { savvy_ffi::STRING_ELT(sexp, i as _) };
-            if e == unsafe { savvy_ffi::R_NaString } {
-                out.push(<&str>::na());
-            } else {
-                out.push(unsafe { crate::sexp::utils::charsxp_to_str(e) });
-            }
-        }
-        Some(out)
+        return None;
     }
+
+    // Bravely assume the attribute is always a valid STRSXP.
+    let strings = StringSexp(sexp);
+
+    // The items borrow the local `strings`, but what actually keeps the
+    // `CHARSXP` elements from being garbage-collected is `*value`, the owner
+    // of the attribute. Extend the lifetime to that of `value`.
+    Some(
+        strings
+            .iter()
+            .map(|s| unsafe { &*(s as *const str) })
+            .collect(),
+    )
 }
 
 pub(crate) unsafe fn get_names_from_sexp(value: &SEXP) -> Option<Vec<&str>> {

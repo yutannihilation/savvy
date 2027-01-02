@@ -2,7 +2,7 @@ use savvy_ffi::{LOGICAL_ELT, RAW_ELT};
 
 use crate::{IntegerSexp, LogicalSexp, RawSexp, RealSexp, Sexp};
 
-use super::na::NotAvailableValue;
+use super::{na::NotAvailableValue, utils::string_elt_to_str};
 
 macro_rules! impl_try_from_scalar {
     ($scalar_ty: ty, $sexp_ty: ty) => {
@@ -39,12 +39,12 @@ impl<'a> TryFrom<&'a Sexp> for &'a str {
             return Err(crate::error::Error::NotScalar);
         }
 
-        let e = unsafe { savvy_ffi::STRING_ELT(value.0, 0) };
-        if e == unsafe { savvy_ffi::R_NaString } {
+        let result = unsafe { string_elt_to_str(&value.0, 0) };
+        if result.is_na() {
             return Err(crate::error::Error::NotScalar);
         }
 
-        Ok(unsafe { super::utils::charsxp_to_str(e) })
+        Ok(result)
     }
 }
 

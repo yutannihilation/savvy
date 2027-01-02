@@ -1,7 +1,6 @@
 use savvy_ffi::{R_NaString, SET_STRING_ELT, SEXP, STRING_ELT, STRSXP};
 
-use super::na::NotAvailableValue;
-use super::utils::{assert_len, charsxp_to_str, str_to_charsxp};
+use super::utils::{assert_len, str_to_charsxp, string_elt_to_str};
 use super::{impl_common_sexp_ops, impl_common_sexp_ops_owned, Sexp};
 use crate::protect::{self, local_protect};
 
@@ -396,17 +395,9 @@ impl<'a> Iterator for StringSexpIter<'a> {
             return None;
         }
 
-        unsafe {
-            let e = STRING_ELT(*self.sexp, i as _);
-
-            // Because `None` means the end of the iterator, we cannot return
-            // `None` even for missing values.
-            if e == savvy_ffi::R_NaString {
-                return Some(Self::Item::na());
-            }
-
-            Some(charsxp_to_str(e))
-        }
+        // Because `None` means the end of the iterator, we cannot return
+        // `None` even for missing values.
+        Some(unsafe { string_elt_to_str(self.sexp, i) })
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {

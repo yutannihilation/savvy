@@ -3,7 +3,7 @@ use std::{
     os::raw::c_char,
 };
 
-use savvy_ffi::{cetype_t_CE_UTF8, Rf_mkCharLenCE, Rf_xlength, R_CHAR, SEXP};
+use savvy_ffi::{cetype_t_CE_UTF8, Rf_mkCharLenCE, Rf_xlength, R_CHAR, SEXP, STRING_ELT};
 
 use crate::{savvy_err, NotAvailableValue};
 
@@ -32,6 +32,25 @@ pub(crate) unsafe fn str_to_charsxp(v: &str) -> crate::error::Result<SEXP> {
                     cetype_t_CE_UTF8,
                 )
             })
+        }
+    }
+}
+
+/// Returns the `i`-th element of a STRSXP. NA is converted to `<&str>::na()`.
+///
+/// The lifetime is tied to the STRSXP because it's what keeps the `CHARSXP`
+/// from being garbage-collected.
+///
+/// # Safety
+///
+/// `strsxp` must be a STRSXP, and `i` must be within bounds.
+pub(crate) unsafe fn string_elt_to_str(strsxp: &SEXP, i: usize) -> &str {
+    unsafe {
+        let e = STRING_ELT(*strsxp, i as _);
+        if e == savvy_ffi::R_NaString {
+            <&str>::na()
+        } else {
+            charsxp_to_str(e)
         }
     }
 }
