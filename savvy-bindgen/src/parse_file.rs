@@ -1,4 +1,4 @@
-use std::{ffi::OsStr, fs::File, io::Read, path::Path};
+use std::{borrow::Cow, ffi::OsStr, fs::File, io::Read, path::Path};
 
 use proc_macro2::Span;
 use quote::format_ident;
@@ -392,21 +392,33 @@ fn parse_doctests<T: AsRef<str>>(lines: &[T], label: &str, location: &str) -> Ve
                 line.split_at(spaces).1
             };
 
-            // doctest can use # to the line from the document. But, it still
-            // needs to be evaluated as a complete Rust code.
+            // doctest can use `#` to hide a line from the document while still
+            // compiling it as part of the example, and `##` to escape a literal `#`.
             //
             // cf. https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html#hiding-portions-of-the-example
-            let line = if line.trim_start().starts_with('#') {
-                line.trim_start_matches(|c: char| c.is_whitespace() || c == '#')
-            } else {
-                line
-            };
+            let line = unhide_doctest_line(line);
 
-            code_block.push(line.to_string());
+            code_block.push(line.into_owned());
         }
     }
 
     out
+}
+
+fn unhide_doctest_line(line: &str) -> Cow<'_, str> {
+    let trimmed = line.trim_start();
+    if trimmed.starts_with("##") {
+        // `##` escapes a literal `#`; strip one `#` while preserving any leading whitespace.
+        Cow::Owned(line.replacen("##", "#", 1))
+    } else if trimmed.trim_end() == "#" {
+        // `#` alone (with optional surrounding whitespace) is a hidden empty line.
+        Cow::Borrowed("")
+    } else if let Some(rest) = trimmed.strip_prefix("# ") {
+        // `# ` hides the line from rendered docs, but keeps the code in the test.
+        Cow::Borrowed(rest)
+    } else {
+        Cow::Borrowed(line)
+    }
 }
 
 #[cfg(feature = "use_formatter")]
@@ -593,5 +605,32 @@ fn wrap_with_test_function(
                 Err(_) => Err(savvy::savvy_err!("test failed")),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_doctests_hash_rules() {
+        let lines = [
+            " ```",
+            " #[derive(Debug)]",
+            " struct Foo;",
+            " # let x = 1;",
+            " #",
+            " let s = \"a",
+            " ## b",
+            "   ## c\";",
+            " ```",
+        ];
+
+        let tests = parse_doctests(&lines, "fn example", "src/lib.rs");
+        assert_eq!(tests.len(), 1);
+        assert_eq!(
+            tests[0].orig_code,
+            "#[derive(Debug)]\nstruct Foo;\nlet x = 1;\n\nlet s = \"a\n# b\n  # c\";"
+        );
     }
 }
