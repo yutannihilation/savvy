@@ -3,6 +3,7 @@ use std::path::Path;
 fn main() {
     let r_include_dir = std::env::var("R_INCLUDE_DIR");
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let altrep_enabled = std::env::var_os("CARGO_FEATURE_ALTREP").is_some();
 
     // TODO: to pass the build of cargo-dist, this must be built without any errors.
     if let Ok(d) = r_include_dir {
@@ -10,6 +11,10 @@ fn main() {
         build
             .file("src/unwind_protect_wrapper.c")
             .include(Path::new(d.as_str()));
+
+        if altrep_enabled {
+            build.file("src/altrep_wrapper.c");
+        }
 
         // When R's CFLAGS inject `-flto=N` (e.g. gcc-SAN builder), gcc emits
         // slim LTO objects whose symbols don't land in the archive index
@@ -29,5 +34,6 @@ fn main() {
     }
 
     println!("cargo:rerun-if-changed=src/unwind_protect_wrapper.c");
+    println!("cargo:rerun-if-changed=src/altrep_wrapper.c");
     println!("cargo:rerun-if-env-changed=R_INCLUDE_DIR");
 }

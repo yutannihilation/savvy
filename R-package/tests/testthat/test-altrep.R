@@ -230,3 +230,118 @@ test_that("get_altrep_body_ref_unchecked() works", {
     fixed = TRUE
   )
 })
+
+test_that("consumed altinteger raises R error instead of crashing", {
+  err_pattern <- "This external pointer is already consumed or deleted"
+
+  # Unmaterialized ALTREP consumed by try_from_altrep()
+  x <- altint()
+  consume_altint(x)
+
+  expect_error(length(x), err_pattern)
+  expect_error(x[1], err_pattern)
+  expect_error(sum(x), err_pattern)
+  expect_error(min(x), err_pattern)
+  expect_error(max(x), err_pattern)
+  expect_error(as.character(x), err_pattern)
+  expect_error(c(x, 1L), err_pattern)
+  expect_error({ x[1] <- 10L }, err_pattern)
+  expect_error(consume_altint(x), err_pattern)
+  expect_error(check_altint_ref(x), err_pattern)
+  expect_error(check_altint_mut(x), err_pattern)
+  expect_error(print_altint_by_weird_way(x), err_pattern)
+  expect_error(serialize(x, NULL), err_pattern)
+  # inspect() reports the consumed ALTREP cleanly without throwing
+  expect_output(.Internal(inspect(x)), "<consumed ALTREP>", fixed = TRUE)
+
+  # Materialized ALTREP consumed by try_from_altrep() also invalidates cache
+  y <- altint()
+  expect_equal(y, c(1L, 2L, 3L))
+  consume_altint(y)
+
+  expect_error(length(y), err_pattern)
+  expect_error(y[1], err_pattern)
+  expect_error(sum(y), err_pattern)
+  expect_error(as.character(y), err_pattern)
+})
+
+test_that("consumed altreal raises R error instead of crashing", {
+  err_pattern <- "This external pointer is already consumed or deleted"
+
+  x <- altreal()
+  consume_altreal(x)
+
+  expect_error(length(x), err_pattern)
+  expect_error(x[1], err_pattern)
+  expect_error(sum(x), err_pattern)
+  expect_error(min(x), err_pattern)
+  expect_error(max(x), err_pattern)
+  expect_error(as.character(x), err_pattern)
+  expect_error(c(x, 1.0), err_pattern)
+  expect_error({ x[1] <- 10.0 }, err_pattern)
+  expect_error(consume_altreal(x), err_pattern)
+})
+
+test_that("consumed altlogical raises R error instead of crashing", {
+  err_pattern <- "This external pointer is already consumed or deleted"
+
+  x <- altlogical()
+  consume_altlogical(x)
+
+  expect_error(length(x), err_pattern)
+  expect_error(x[1], err_pattern)
+  expect_error(as.character(x), err_pattern)
+  expect_error(c(x, TRUE), err_pattern)
+  expect_error({ x[1] <- NA }, err_pattern)
+  expect_error(consume_altlogical(x), err_pattern)
+})
+
+test_that("consumed altraw raises R error instead of crashing", {
+  err_pattern <- "This external pointer is already consumed or deleted"
+
+  x <- altraw()
+  consume_altraw(x)
+
+  expect_error(length(x), err_pattern)
+  expect_error(x[1], err_pattern)
+  expect_error(as.character(x), err_pattern)
+  expect_error(c(x, as.raw(1L)), err_pattern)
+  expect_error({ x[1] <- as.raw(10L) }, err_pattern)
+  expect_error(consume_altraw(x), err_pattern)
+})
+
+test_that("consumed altstring raises R error instead of crashing", {
+  err_pattern <- "This external pointer is already consumed or deleted"
+
+  x <- altstring()
+  consume_altstring(x)
+
+  expect_error(length(x), err_pattern)
+  expect_error(x[1], err_pattern)
+  expect_error(as.numeric(x), err_pattern)
+  expect_error(c(x, "a"), err_pattern)
+  expect_error({ x[1] <- "A" }, err_pattern)
+  expect_error(consume_altstring(x), err_pattern)
+})
+
+test_that("consumed altlist raises R error instead of crashing", {
+  err_pattern <- "This external pointer is already consumed or deleted"
+
+  x <- altlist()
+  consume_altlist(x)
+
+  expect_error(length(x), err_pattern)
+  expect_error(x[[1]], err_pattern)
+  expect_error(c(x, list(1L)), err_pattern)
+  expect_error({ x[[1]] <- "A" }, err_pattern)
+  expect_error(consume_altlist(x), err_pattern)
+})
+
+test_that("panic inside ALTREP method raises R error instead of aborting", {
+  x <- altint_panic()
+
+  expect_equal(length(x), 3L)
+  expect_error(x[1], "altrep panic in elt")
+  expect_error(sum(x), "altrep panic in elt")
+  expect_error(as.character(x), "altrep panic in elt")
+})

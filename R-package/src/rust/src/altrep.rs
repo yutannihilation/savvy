@@ -123,6 +123,47 @@ fn altint2() -> savvy::Result<savvy::Sexp> {
     v.into_altrep()
 }
 
+#[savvy]
+fn consume_altint(x: IntegerSexp) -> savvy::Result<()> {
+    let _ = MyAltInt::try_from_altrep(x)?;
+    Ok(())
+}
+
+#[savvy]
+fn check_altint_ref(x: IntegerSexp) -> savvy::Result<()> {
+    let _ = MyAltInt::try_from_altrep_ref(&x)?;
+    Ok(())
+}
+
+#[savvy]
+fn check_altint_mut(mut x: IntegerSexp) -> savvy::Result<()> {
+    let _ = MyAltInt::try_from_altrep_mut(&mut x, false)?;
+    Ok(())
+}
+
+#[derive(Debug, Clone)]
+struct MyAltIntPanic;
+
+impl savvy::IntoExtPtrSexp for MyAltIntPanic {}
+
+impl AltInteger for MyAltIntPanic {
+    const CLASS_NAME: &'static str = "MyAltIntPanic";
+    const PACKAGE_NAME: &'static str = "TestPackage";
+
+    fn length(&mut self) -> usize {
+        3
+    }
+
+    fn elt(&mut self, _i: usize) -> i32 {
+        panic!("altrep panic in elt")
+    }
+}
+
+#[savvy]
+fn altint_panic() -> savvy::Result<savvy::Sexp> {
+    MyAltIntPanic.into_altrep()
+}
+
 // real
 
 #[derive(Debug, Clone)]
@@ -232,6 +273,12 @@ fn altreal2() -> savvy::Result<savvy::Sexp> {
     v.into_altrep()
 }
 
+#[savvy]
+fn consume_altreal(x: RealSexp) -> savvy::Result<()> {
+    let _ = MyAltReal::try_from_altrep(x)?;
+    Ok(())
+}
+
 // logical
 
 #[derive(Debug, Clone)]
@@ -285,6 +332,12 @@ fn tweak_altlogical(mut x: LogicalSexp) -> savvy::Result<()> {
     };
 
     Err(savvy_err!("Not a known ALTREP"))
+}
+
+#[savvy]
+fn consume_altlogical(x: LogicalSexp) -> savvy::Result<()> {
+    let _ = MyAltLogical::try_from_altrep(x)?;
+    Ok(())
 }
 
 // raw
@@ -342,6 +395,12 @@ fn tweak_altraw(mut x: RawSexp) -> savvy::Result<()> {
     Err(savvy_err!("Not a known ALTREP"))
 }
 
+#[savvy]
+fn consume_altraw(x: RawSexp) -> savvy::Result<()> {
+    let _ = MyAltRaw::try_from_altrep(x)?;
+    Ok(())
+}
+
 // string
 
 #[derive(Debug, Clone)]
@@ -395,6 +454,12 @@ fn tweak_altstring(mut x: StringSexp) -> savvy::Result<()> {
     };
 
     Err(savvy_err!("Not a known ALTREP"))
+}
+
+#[savvy]
+fn consume_altstring(x: StringSexp) -> savvy::Result<()> {
+    let _ = MyAltString::try_from_altrep(x)?;
+    Ok(())
 }
 
 // list
@@ -473,12 +538,19 @@ fn tweak_altlist(mut x: ListSexp) -> savvy::Result<()> {
     Err(savvy_err!("Not a known ALTREP"))
 }
 
+#[savvy]
+fn consume_altlist(x: ListSexp) -> savvy::Result<()> {
+    let _ = MyAltList::try_from_altrep(x)?;
+    Ok(())
+}
+
 // initialization
 
 #[savvy_init]
 fn init_altrep_class(dll_info: *mut savvy::ffi::DllInfo) -> savvy::Result<()> {
     register_altinteger_class::<MyAltInt>(dll_info)?;
     register_altinteger_class::<MyAltInt2>(dll_info)?;
+    register_altinteger_class::<MyAltIntPanic>(dll_info)?;
     register_altreal_class::<MyAltReal>(dll_info)?;
     register_altreal_class::<MyAltReal2>(dll_info)?;
     register_altlogical_class::<MyAltLogical>(dll_info)?;

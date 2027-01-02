@@ -73,6 +73,11 @@ NULL
 }
 
 
+`altint_panic` <- function() {
+  .Call(savvy_altint_panic__impl)
+}
+
+
 `altint_toobig` <- function() {
   .Call(savvy_altint_toobig__impl)
 }
@@ -120,6 +125,46 @@ NULL
 
 `call_with_args` <- function(`fun`) {
   .Call(savvy_call_with_args__impl, `fun`)
+}
+
+
+`check_altint_mut` <- function(`x`) {
+  invisible(.Call(savvy_check_altint_mut__impl, `x`))
+}
+
+
+`check_altint_ref` <- function(`x`) {
+  invisible(.Call(savvy_check_altint_ref__impl, `x`))
+}
+
+
+`consume_altint` <- function(`x`) {
+  invisible(.Call(savvy_consume_altint__impl, `x`))
+}
+
+
+`consume_altlist` <- function(`x`) {
+  invisible(.Call(savvy_consume_altlist__impl, `x`))
+}
+
+
+`consume_altlogical` <- function(`x`) {
+  invisible(.Call(savvy_consume_altlogical__impl, `x`))
+}
+
+
+`consume_altraw` <- function(`x`) {
+  invisible(.Call(savvy_consume_altraw__impl, `x`))
+}
+
+
+`consume_altreal` <- function(`x`) {
+  invisible(.Call(savvy_consume_altreal__impl, `x`))
+}
+
+
+`consume_altstring` <- function(`x`) {
+  invisible(.Call(savvy_consume_altstring__impl, `x`))
 }
 
 

@@ -23,6 +23,7 @@
 - Passing the same object to multiple arguments (including `self`) is now an error if at least one of them is `&mut T` or `T` (e.g., `x$merge(x)` for `fn merge(&mut self, other: &Foo)`). Previously, this was undefined behavior and could read freed memory. Passing the same object is still allowed when all arguments are `&T` (#498).
 - `r_println!()` and `r_eprintln!()` without arguments now print a line break instead of nothing, and `savvy_err!()` without arguments is now a compile error (#501).
 - `savvy-cli update` now errors with a fix suggestion when it encounters qualified attributes such as `#[savvy::savvy]` or `#[savvy::savvy_init]` (#487).
+- ALTREP methods now cleanly raise an R error when the underlying external pointer is null (e.g., after `try_from_altrep()` consumes it) or when a Rust panic occurs inside an ALTREP trait method, instead of aborting, segfaulting, or returning bogus fallback values (#221).
 
 ### Minor improvements
 

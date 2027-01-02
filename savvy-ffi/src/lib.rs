@@ -198,6 +198,7 @@ pub type R_CFinalizer_t = Option<unsafe extern "C" fn(arg1: SEXP)>;
 extern "C" {
     pub fn R_MakeExternalPtr(p: *mut ::std::os::raw::c_void, tag: SEXP, prot: SEXP) -> SEXP;
     pub fn R_ExternalPtrAddr(s: SEXP) -> *mut ::std::os::raw::c_void;
+    pub fn R_SetExternalPtrTag(s: SEXP, tag: SEXP);
     pub fn R_ClearExternalPtr(s: SEXP);
 
     pub fn R_RegisterCFinalizerEx(s: SEXP, fun: R_CFinalizer_t, onexit: Rboolean);
