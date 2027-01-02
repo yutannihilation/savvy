@@ -529,6 +529,16 @@ SEXP savvy_reverse_bits__impl(SEXP c_arg__x) {
     return handle_result(res);
 }
 
+SEXP savvy_safe_set_dim_mismatch__impl(void) {
+    SEXP res = savvy_safe_set_dim_mismatch__ffi();
+    return handle_result(res);
+}
+
+SEXP savvy_safe_set_dim_overflow__impl(void) {
+    SEXP res = savvy_safe_set_dim_overflow__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_safe_stop__impl(void) {
     SEXP res = savvy_safe_stop__ffi();
     return handle_result(res);
@@ -1017,6 +1027,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_rep_str_vec__impl", (DL_FUNC) &savvy_rep_str_vec__impl, 1},
     {"savvy_reverse_bit_scalar__impl", (DL_FUNC) &savvy_reverse_bit_scalar__impl, 1},
     {"savvy_reverse_bits__impl", (DL_FUNC) &savvy_reverse_bits__impl, 1},
+    {"savvy_safe_set_dim_mismatch__impl", (DL_FUNC) &savvy_safe_set_dim_mismatch__impl, 0},
+    {"savvy_safe_set_dim_overflow__impl", (DL_FUNC) &savvy_safe_set_dim_overflow__impl, 0},
     {"savvy_safe_stop__impl", (DL_FUNC) &savvy_safe_stop__impl, 0},
     {"savvy_safe_warn__impl", (DL_FUNC) &savvy_safe_warn__impl, 0},
     {"savvy_scalar_input_int__impl", (DL_FUNC) &savvy_scalar_input_int__impl, 1},

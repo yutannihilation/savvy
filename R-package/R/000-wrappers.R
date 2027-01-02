@@ -546,6 +546,16 @@ NULL
 }
 
 
+`safe_set_dim_mismatch` <- function() {
+  invisible(.Call(savvy_safe_set_dim_mismatch__impl))
+}
+
+
+`safe_set_dim_overflow` <- function() {
+  invisible(.Call(savvy_safe_set_dim_overflow__impl))
+}
+
+
 `safe_stop` <- function() {
   invisible(.Call(savvy_safe_stop__impl))
 }
